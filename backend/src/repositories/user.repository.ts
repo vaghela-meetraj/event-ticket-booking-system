@@ -1,6 +1,7 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { type PrismaClient } from '@prisma/client';
 import { ConflictError } from '../errors/app-error';
 import type { UserRole } from '../utils/jwt';
+import { isPrismaErrorCode } from '../utils/prisma-errors';
 
 export interface UserRecord {
   id: string;
@@ -44,7 +45,7 @@ export class PrismaUserRepository implements IUserRepository {
       return await this.prisma.user.create({ data });
     } catch (error) {
       // Translate Postgres unique constraint violation under concurrent signups into 409 Conflict.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (isPrismaErrorCode(error, 'P2002')) {
         throw new ConflictError('An account with this email already exists');
       }
       throw error;

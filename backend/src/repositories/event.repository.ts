@@ -1,5 +1,6 @@
-import { Prisma, type Event as PrismaEvent, type PrismaClient } from '@prisma/client';
+import { type Prisma, type Event as PrismaEvent, type PrismaClient } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../errors/app-error';
+import { isPrismaErrorCode } from '../utils/prisma-errors';
 
 export interface EventRecord {
   id: string;
@@ -69,10 +70,6 @@ function toEventRecord(row: PrismaEvent): EventRecord {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-}
-
-function isPrismaErrorCode(error: unknown, code: string): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }
 
 /**

@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import { AuthController } from '../controllers/auth.controller';
+import { prisma } from '../lib/prisma';
+import { requireAuth } from '../middleware/auth.middleware';
+import { validateBody } from '../middleware/validate.middleware';
+import { PrismaUserRepository } from '../repositories/user.repository';
+import { AuthService } from '../services/auth.service';
+import { loginSchema, registerSchema } from '../validators/auth.validator';
+
+export function createAuthRouter(): Router {
+  const router = Router();
+  const userRepository = new PrismaUserRepository(prisma);
+  const authService = new AuthService(userRepository);
+  const authController = new AuthController(authService);
+
+  router.post('/register', validateBody(registerSchema), authController.register);
+  router.post('/login', validateBody(loginSchema), authController.login);
+  router.get('/me', requireAuth, authController.me);
+
+  return router;
+}

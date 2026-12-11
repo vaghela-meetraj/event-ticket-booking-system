@@ -2,6 +2,8 @@ import cors from 'cors';
 import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
+import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { createAuthRouter } from './routes/auth.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -18,6 +20,11 @@ export function createApp(): Express {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/auth', createAuthRouter());
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

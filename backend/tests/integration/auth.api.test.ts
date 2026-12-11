@@ -12,10 +12,14 @@ describe('Auth API (Integration)', () => {
   const app = createApp();
 
   beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
     await prisma.user.deleteMany();
   });
 
   afterAll(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
     await prisma.user.deleteMany();
     await prisma.$disconnect();
   });

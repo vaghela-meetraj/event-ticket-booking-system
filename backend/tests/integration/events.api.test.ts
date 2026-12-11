@@ -19,6 +19,7 @@ describe('Events API (Integration)', () => {
   let userToken: string;
 
   beforeEach(async () => {
+    await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
 
@@ -44,6 +45,7 @@ describe('Events API (Integration)', () => {
   });
 
   afterAll(async () => {
+    await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
     await prisma.$disconnect();

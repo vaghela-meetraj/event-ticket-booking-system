@@ -12,31 +12,56 @@ enum Role {
   ADMIN
 }
 
+enum BookingStatus {
+  confirmed
+  cancelled
+}
+
 model User {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  bookings     Booking[]
 
   @@map("users")
 }
 
 model Event {
-  id             String   @id @default(uuid())
-  eventCode      String   @unique @map("event_code")
+  id             String    @id @default(uuid())
+  eventCode      String    @unique @map("event_code")
   name           String
   venue          String
   category       String
-  dateTime       DateTime @map("date_time")
-  ticketPrice    Decimal  @map("ticket_price") @db.Decimal(10, 2)
-  seatsAvailable Int      @map("seats_available")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  dateTime       DateTime  @map("date_time")
+  ticketPrice    Decimal   @map("ticket_price") @db.Decimal(10, 2)
+  seatsAvailable Int       @map("seats_available")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  bookings       Booking[]
 
   @@index([dateTime])
   @@index([category])
   @@map("events")
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  userId     String        @map("user_id")
+  eventId    String        @map("event_id")
+  tickets    Int
+  totalPrice Decimal       @map("total_price") @db.Decimal(10, 2)
+  bookedAt   DateTime      @default(now()) @map("booked_at")
+  status     BookingStatus @default(confirmed)
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([eventId])
+  @@map("bookings")
 }

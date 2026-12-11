@@ -57,18 +57,18 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 - [x] `POST /api/events/:id/add-seats` (Admin only; positive whole number `{ "seats": ... }` validation).
 
 ### Phase 3: Bookings & Cancellation (TDD: Red → Green → Refactor)
-- [ ] Design Prisma `Booking` model (`id`, `userId`, `eventId`, `tickets`, `totalPrice`, `bookedAt`, `status`) and migrate.
-- [ ] `POST /api/events/:id/book`:
-  - [ ] Reject non-integer, `< 1`, or `> seatsAvailable` (verify seats unchanged).
-  - [ ] Reject past events.
-  - [ ] Atomic transaction decrementing `seatsAvailable` and storing booking snapshot (`totalPrice`, `confirmed`).
-  - [ ] Concurrency test for simultaneous bookings competing for remaining seats.
-- [ ] `GET /api/bookings/me` (Protected; return logged-in user's bookings).
-- [ ] `POST /api/bookings/:id/cancel`:
-  - [ ] Reject unauthorized user (`403`).
-  - [ ] Reject already-cancelled booking (no double-cancellation).
-  - [ ] Reject cancelling after event start time.
-  - [ ] Atomic transaction marking `cancelled` and returning seats to `seatsAvailable`.
+- [x] Design Prisma `Booking` model (`id`, `userId`, `eventId`, `tickets`, `totalPrice`, `bookedAt`, `status`) and migrate.
+- [x] `POST /api/events/:id/book`:
+  - [x] Reject non-integer, `< 1`, or `> seatsAvailable` (verify seats unchanged).
+  - [x] Reject past events.
+  - [x] Atomic transaction decrementing `seatsAvailable` and storing booking snapshot (`totalPrice`, `confirmed`).
+  - [x] Concurrency test for simultaneous bookings competing for remaining seats.
+- [x] `GET /api/bookings/me` (Protected; return logged-in user's bookings).
+- [x] `POST /api/bookings/:id/cancel`:
+  - [x] Reject unauthorized user (`403`).
+  - [x] Reject already-cancelled booking (no double-cancellation).
+  - [x] Reject cancelling after event start time.
+  - [x] Atomic transaction marking `cancelled` and returning seats to `seatsAvailable`.
 
 ### Phase 4: Frontend SPA (React + Tailwind CSS)
 - [ ] API client, AuthContext, and protected route wrappers (User & Admin).

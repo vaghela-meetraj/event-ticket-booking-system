@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidParamSchema } from './common.validator';
 
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -105,9 +106,7 @@ const optionalQueryDate = (label: string, boundary: 'start' | 'end') =>
       return parsed;
     });
 
-export const eventIdParamSchema = z.object({
-  id: z.string().uuid('Invalid event ID format'),
-});
+export const eventIdParamSchema = uuidParamSchema('event');
 
 export const createEventSchema = z.object({
   eventCode: eventCodeSchema,

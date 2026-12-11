@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { UnauthorizedError } from '../errors/app-error';
+import { getAuthenticatedUserId } from '../middleware/auth.middleware';
 import type { AuthService, LoginInput, RegisterInput } from '../services/auth.service';
 
 /**
@@ -19,10 +19,7 @@ export class AuthController {
   };
 
   me = async (req: Request, res: Response): Promise<void> => {
-    if (!req.user) {
-      throw new UnauthorizedError('Authentication required');
-    }
-    const user = await this.authService.getCurrentUser(req.user.userId);
+    const user = await this.authService.getCurrentUser(getAuthenticatedUserId(req));
     res.status(200).json({ user });
   };
 }

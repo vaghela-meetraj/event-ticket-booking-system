@@ -1,8 +1,7 @@
 import { z } from 'zod';
+import { uuidParamSchema } from './common.validator';
 
-export const bookingIdParamSchema = z.object({
-  id: z.string().uuid('Invalid booking ID format'),
-});
+export const bookingIdParamSchema = uuidParamSchema('booking');
 
 export const bookTicketsSchema = z.object({
   tickets: z

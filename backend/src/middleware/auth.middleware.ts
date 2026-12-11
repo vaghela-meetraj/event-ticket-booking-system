@@ -27,6 +27,16 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
 }
 
 /**
+ * Extracts the authenticated userId from `req.user`, throwing 401 if missing.
+ */
+export function getAuthenticatedUserId(req: Request): string {
+  if (!req.user) {
+    throw new UnauthorizedError('Authentication required');
+  }
+  return req.user.userId;
+}
+
+/**
  * Enforces that the authenticated caller holds the ADMIN role.
  */
 export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {

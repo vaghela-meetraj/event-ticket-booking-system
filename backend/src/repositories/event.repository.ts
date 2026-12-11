@@ -168,6 +168,9 @@ export class PrismaEventRepository implements IEventRepository {
       if (isPrismaErrorCode(error, 'P2025')) {
         throw new NotFoundError('Event not found');
       }
+      if (isPrismaErrorCode(error, 'P2003')) {
+        throw new ConflictError('Cannot delete an event that has existing bookings');
+      }
       throw error;
     }
   }

@@ -19,18 +19,7 @@ export interface SearchEventsInput {
   maxPrice?: number;
 }
 
-export interface EventDto {
-  id: string;
-  eventCode: string;
-  name: string;
-  venue: string;
-  category: string;
-  dateTime: Date;
-  ticketPrice: number;
-  seatsAvailable: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
+export type EventDto = EventRecord;
 
 function normalizeEventCode(code: string): string {
   return code.trim().toUpperCase();
@@ -40,19 +29,10 @@ function normalizeCategory(category: string): string {
   return category.trim().toLowerCase();
 }
 
-function toEventDto(record: EventRecord): EventDto {
-  return {
-    id: record.id,
-    eventCode: record.eventCode,
-    name: record.name,
-    venue: record.venue,
-    category: record.category,
-    dateTime: record.dateTime,
-    ticketPrice: record.ticketPrice,
-    seatsAvailable: record.seatsAvailable,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
-  };
+function assertFutureDateTime(dateTime: Date): void {
+  if (dateTime.getTime() <= Date.now()) {
+    throw new BadRequestError('Event date and time must be in the future');
+  }
 }
 
 /**
@@ -62,9 +42,7 @@ export class EventService {
   constructor(private readonly eventRepository: IEventRepository) {}
 
   async createEvent(input: CreateEventInput): Promise<EventDto> {
-    if (input.dateTime.getTime() <= Date.now()) {
-      throw new BadRequestError('Event date and time must be in the future');
-    }
+    assertFutureDateTime(input.dateTime);
 
     const eventCode = normalizeEventCode(input.eventCode);
     const existing = await this.eventRepository.findByEventCode(eventCode);
@@ -72,7 +50,7 @@ export class EventService {
       throw new ConflictError(`Event code '${eventCode}' already exists`);
     }
 
-    const created = await this.eventRepository.create({
+    return this.eventRepository.create({
       eventCode,
       name: input.name.trim(),
       venue: input.venue.trim(),
@@ -81,13 +59,10 @@ export class EventService {
       ticketPrice: input.ticketPrice,
       seatsAvailable: input.seatsAvailable,
     });
-
-    return toEventDto(created);
   }
 
   async listUpcomingEvents(): Promise<EventDto[]> {
-    const rows = await this.eventRepository.findUpcoming(new Date());
-    return rows.map(toEventDto);
+    return this.eventRepository.findUpcoming(new Date());
   }
 
   async searchEvents(input: SearchEventsInput): Promise<EventDto[]> {
@@ -107,7 +82,7 @@ export class EventService {
       throw new BadRequestError('startDate cannot be after endDate');
     }
 
-    const rows = await this.eventRepository.search({
+    return this.eventRepository.search({
       name: input.name?.trim() || undefined,
       venue: input.venue?.trim() || undefined,
       category: input.category ? normalizeCategory(input.category) : undefined,
@@ -117,8 +92,6 @@ export class EventService {
       maxPrice: input.maxPrice,
       upcomingAfter: new Date(),
     });
-
-    return rows.map(toEventDto);
   }
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<EventDto> {
@@ -127,8 +100,8 @@ export class EventService {
       throw new NotFoundError('Event not found');
     }
 
-    if (input.dateTime !== undefined && input.dateTime.getTime() <= Date.now()) {
-      throw new BadRequestError('Event date and time must be in the future');
+    if (input.dateTime !== undefined) {
+      assertFutureDateTime(input.dateTime);
     }
 
     const normalizedCode =
@@ -156,7 +129,7 @@ export class EventService {
       throw new NotFoundError('Event not found');
     }
 
-    return toEventDto(updated);
+    return updated;
   }
 
   async deleteEvent(id: string): Promise<void> {
@@ -177,6 +150,6 @@ export class EventService {
       throw new NotFoundError('Event not found');
     }
 
-    return toEventDto(updated);
+    return updated;
   }
 }

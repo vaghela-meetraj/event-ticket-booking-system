@@ -71,6 +71,10 @@ function toEventRecord(row: PrismaEvent): EventRecord {
   };
 }
 
+function isPrismaErrorCode(error: unknown, code: string): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+}
+
 /**
  * Prisma-backed repository for Event persistence, search filtering, and atomic seat additions.
  */
@@ -82,7 +86,7 @@ export class PrismaEventRepository implements IEventRepository {
       const created = await this.prisma.event.create({ data });
       return toEventRecord(created);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (isPrismaErrorCode(error, 'P2002')) {
         throw new ConflictError(`Event code '${data.eventCode}' already exists`);
       }
       throw error;
@@ -147,13 +151,11 @@ export class PrismaEventRepository implements IEventRepository {
       });
       return toEventRecord(updated);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === 'P2002') {
-          throw new ConflictError(`Event code '${data.eventCode ?? ''}' already exists`);
-        }
-        if (error.code === 'P2025') {
-          return null;
-        }
+      if (isPrismaErrorCode(error, 'P2002')) {
+        throw new ConflictError(`Event code '${data.eventCode ?? ''}' already exists`);
+      }
+      if (isPrismaErrorCode(error, 'P2025')) {
+        return null;
       }
       throw error;
     }
@@ -163,7 +165,7 @@ export class PrismaEventRepository implements IEventRepository {
     try {
       await this.prisma.event.delete({ where: { id } });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      if (isPrismaErrorCode(error, 'P2025')) {
         throw new NotFoundError('Event not found');
       }
       throw error;
@@ -178,7 +180,7 @@ export class PrismaEventRepository implements IEventRepository {
       });
       return toEventRecord(updated);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      if (isPrismaErrorCode(error, 'P2025')) {
         return null;
       }
       throw error;

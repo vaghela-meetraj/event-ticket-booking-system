@@ -10,18 +10,29 @@ function toValidationError(error: { issues: Array<{ path: (string | number)[]; m
   return new BadRequestError(issues[0]?.message ?? 'Validation failed', issues);
 }
 
+function runSchemaValidation<T>(
+  schema: ZodTypeAny,
+  value: unknown,
+  next: NextFunction,
+  assign: (parsed: T) => void,
+): void {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    next(toValidationError(result.error));
+    return;
+  }
+  assign(result.data as T);
+  next();
+}
+
 /**
  * Validates `req.body` against a Zod schema and replaces it with the parsed, stripped output.
  */
 export function validateBody(schema: ZodTypeAny) {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-      next(toValidationError(result.error));
-      return;
-    }
-    req.body = result.data;
-    next();
+    runSchemaValidation(schema, req.body, next, (parsed) => {
+      req.body = parsed;
+    });
   };
 }
 
@@ -30,13 +41,9 @@ export function validateBody(schema: ZodTypeAny) {
  */
 export function validateParams(schema: ZodTypeAny) {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req.params);
-    if (!result.success) {
-      next(toValidationError(result.error));
-      return;
-    }
-    req.params = result.data as Request['params'];
-    next();
+    runSchemaValidation<Request['params']>(schema, req.params, next, (parsed) => {
+      req.params = parsed;
+    });
   };
 }
 
@@ -46,12 +53,8 @@ export function validateParams(schema: ZodTypeAny) {
  */
 export function validateQuery(schema: ZodTypeAny) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req.query);
-    if (!result.success) {
-      next(toValidationError(result.error));
-      return;
-    }
-    res.locals.validatedQuery = result.data;
-    next();
+    runSchemaValidation(schema, req.query, next, (parsed) => {
+      res.locals.validatedQuery = parsed;
+    });
   };
 }

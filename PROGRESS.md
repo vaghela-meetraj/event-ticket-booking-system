@@ -45,16 +45,16 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 - [x] `POST /api/auth/register` (validation, duplicate email check, forced `USER` role).
 - [x] `POST /api/auth/login` (credential check, JWT issuance).
 - [x] `requireAuth` and `requireAdmin` middleware (`401` / `403` enforcement).
-- [x] Admin seed script (`seed.ts`) — *(sample events seeding to be added in Phase 2)*.
+- [x] Admin + sample events seed script (`seed.ts`).
 
 ### Phase 2: Events Management & Search (TDD: Red → Green → Refactor)
-- [ ] Design Prisma `Event` model (`id`, `eventCode`, `name`, `venue`, `category`, `dateTime`, `ticketPrice`, `seatsAvailable`, timestamps) and migrate.
-- [ ] `POST /api/events` (Admin only; unique `eventCode` enforcement).
-- [ ] `GET /api/events` (Protected; list upcoming events).
-- [ ] `GET /api/events/search` (Protected; filter by `name`, `venue`, `category`, date range, price range).
-- [ ] `PUT /api/events/:id` (Admin only; unique `eventCode` check on update).
-- [ ] `DELETE /api/events/:id` (Admin only; safe handling if event does not exist or has bookings).
-- [ ] `POST /api/events/:id/add-seats` (Admin only; positive whole number `{ "seats": ... }` validation).
+- [x] Design Prisma `Event` model (`id`, `eventCode`, `name`, `venue`, `category`, `dateTime`, `ticketPrice`, `seatsAvailable`, timestamps) and migrate.
+- [x] `POST /api/events` (Admin only; unique `eventCode` enforcement).
+- [x] `GET /api/events` (Protected; list upcoming events).
+- [x] `GET /api/events/search` (Protected; filter by `name`, `venue`, `category`, date range, price range).
+- [x] `PUT /api/events/:id` (Admin only; unique `eventCode` check on update).
+- [x] `DELETE /api/events/:id` (Admin only; safe handling if event does not exist or has bookings).
+- [x] `POST /api/events/:id/add-seats` (Admin only; positive whole number `{ "seats": ... }` validation).
 
 ### Phase 3: Bookings & Cancellation (TDD: Red → Green → Refactor)
 - [ ] Design Prisma `Booking` model (`id`, `userId`, `eventId`, `tickets`, `totalPrice`, `bookedAt`, `status`) and migrate.

@@ -67,16 +67,7 @@ export class AuthService {
       role: 'USER',
     });
 
-    const token = signAccessToken({
-      userId: created.id,
-      email: created.email,
-      role: created.role,
-    });
-
-    return {
-      user: toPublicUser(created),
-      token,
-    };
+    return this.buildAuthResult(created);
   }
 
   /**
@@ -95,6 +86,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    return this.buildAuthResult(user);
+  }
+
+  private buildAuthResult(user: UserRecord): AuthResult {
     const token = signAccessToken({
       userId: user.id,
       email: user.email,

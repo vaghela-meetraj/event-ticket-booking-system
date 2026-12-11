@@ -40,12 +40,12 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 - [x] Create `prompts/` folder at repository root.
 
 ### Phase 1: Authentication & RBAC (TDD: Red → Green → Refactor)
-- [ ] Design Prisma `User` model (`id`, `name`, `email`, `passwordHash`, `role`, timestamps) and run initial migration.
-- [ ] Password hashing & JWT utility tests + implementation.
-- [ ] `POST /api/auth/register` (validation, duplicate email check, forced `USER` role).
-- [ ] `POST /api/auth/login` (credential check, JWT issuance).
-- [ ] `requireAuth` and `requireAdmin` middleware (`401` / `403` enforcement).
-- [ ] Admin + sample events seed script (`seed.ts`).
+- [x] Design Prisma `User` model (`id`, `name`, `email`, `passwordHash`, `role`, timestamps) and run initial migration.
+- [x] Password hashing & JWT utility tests + implementation.
+- [x] `POST /api/auth/register` (validation, duplicate email check, forced `USER` role).
+- [x] `POST /api/auth/login` (credential check, JWT issuance).
+- [x] `requireAuth` and `requireAdmin` middleware (`401` / `403` enforcement).
+- [x] Admin seed script (`seed.ts`) — *(sample events seeding to be added in Phase 2)*.
 
 ### Phase 2: Events Management & Search (TDD: Red → Green → Refactor)
 - [ ] Design Prisma `Event` model (`id`, `eventCode`, `name`, `venue`, `category`, `dateTime`, `ticketPrice`, `seatsAvailable`, timestamps) and migrate.

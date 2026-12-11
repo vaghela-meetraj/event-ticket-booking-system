@@ -71,8 +71,8 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
   - [x] Atomic transaction marking `cancelled` and returning seats to `seatsAvailable`.
 
 ### Phase 4: Frontend SPA (React + Tailwind CSS)
-- [ ] API client, AuthContext, and protected route wrappers (User & Admin).
-- [ ] Registration and Login pages with validation & error feedback.
+- [x] API client, AuthContext, and protected route wrappers (User & Admin).
+- [x] Registration and Login pages with validation & error feedback.
 - [ ] Events Dashboard / Homepage showing upcoming events, status badges, and search/filter controls (`name`, `venue`, `category`, date range, price range).
 - [ ] Booking modal/flow with ticket count selector and disabled "Book" button for sold-out or started/past events.
 - [ ] "My Bookings" page displaying booking history, total price, status, and conditional "Cancel" button.

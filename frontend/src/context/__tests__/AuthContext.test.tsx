@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi } from '../../api/auth.api';
@@ -119,15 +119,11 @@ describe('AuthContext', () => {
       </AuthProvider>,
     );
 
-    await act(async () => {
-      await user.click(screen.getByText('do-login'));
-    });
+    await user.click(screen.getByText('do-login'));
     expect(screen.getByTestId('user-email')).toHaveTextContent('a@b.com');
     expect(getStoredToken()).toBe('tok-login');
 
-    await act(async () => {
-      await user.click(screen.getByText('do-register'));
-    });
+    await user.click(screen.getByText('do-register'));
     expect(screen.getByTestId('user-email')).toHaveTextContent('reg@b.com');
     expect(getStoredToken()).toBe('tok-register');
 

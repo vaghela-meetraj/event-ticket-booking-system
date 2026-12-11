@@ -1,10 +1,19 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App', () => {
-  it('renders the application heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: /event ticket booking system/i })).toBeInTheDocument();
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('redirects unauthenticated root visitors to the login screen', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
   });
 });

@@ -86,11 +86,11 @@ describe('MyBookingsPage', () => {
       expect(screen.getByText('Jazz Night')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('$99.98')).toBeInTheDocument();
-
     const activeCard = screen.getByTestId('booking-card-b-active');
     const cancelledCard = screen.getByTestId('booking-card-b-cancelled');
     const pastCard = screen.getByTestId('booking-card-b-past');
+
+    expect(within(activeCard).getByText('$99.98')).toBeInTheDocument();
 
     expect(within(activeCard).getByRole('button', { name: /cancel booking/i })).toBeEnabled();
     expect(within(cancelledCard).queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();

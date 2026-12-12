@@ -3,14 +3,18 @@ import { AdminRoute } from './components/AdminRoute';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
 
-function PlaceholderPage({ title, subtitle }: { title: string; subtitle: string }) {
+function AdminPlaceholderPage() {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
-      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-      <p className="mt-2 text-sm text-slate-600">{subtitle}</p>
+      <h1 className="text-2xl font-bold text-slate-900">Admin Panel</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Event management controls will be connected in Cycle 4C.
+      </p>
     </div>
   );
 }
@@ -26,10 +30,7 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Layout>
-                <PlaceholderPage
-                  title="Upcoming Events"
-                  subtitle="Events dashboard will be connected in Cycle 4B."
-                />
+                <EventsDashboardPage />
               </Layout>
             </ProtectedRoute>
           }
@@ -39,10 +40,7 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Layout>
-                <PlaceholderPage
-                  title="My Bookings"
-                  subtitle="Bookings history will be connected in Cycle 4B."
-                />
+                <MyBookingsPage />
               </Layout>
             </ProtectedRoute>
           }
@@ -52,10 +50,7 @@ export default function App() {
           element={
             <AdminRoute>
               <Layout>
-                <PlaceholderPage
-                  title="Admin Panel"
-                  subtitle="Event management controls will be connected in Cycle 4C."
-                />
+                <AdminPlaceholderPage />
               </Layout>
             </AdminRoute>
           }

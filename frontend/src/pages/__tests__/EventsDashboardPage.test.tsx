@@ -186,7 +186,7 @@ describe('EventsDashboardPage', () => {
 
     const dialog = screen.getByRole('dialog');
     const qtyInput = within(dialog).getByLabelText(/number of tickets/i) as HTMLInputElement;
-    expect(within(dialog).getByText('$19.99')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('$19.99')).toHaveLength(2);
 
     // Over-capacity validation
     await user.clear(qtyInput);

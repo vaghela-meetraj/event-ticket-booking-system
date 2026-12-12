@@ -59,7 +59,7 @@ describe('MyBookingsPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/you have no bookings yet/i)).toBeInTheDocument();
     });
-    expect(screen.getByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/events');
   });
 
   it('renders booking details and shows Cancel button only for confirmed upcoming bookings', async () => {
@@ -91,6 +91,7 @@ describe('MyBookingsPage', () => {
     const pastCard = screen.getByTestId('booking-card-b-past');
 
     expect(within(activeCard).getByText('₹99.98')).toBeInTheDocument();
+    expect(activeCard.querySelector('img')).not.toBeInTheDocument();
 
     expect(within(activeCard).getByRole('button', { name: /cancel booking/i })).toBeEnabled();
     expect(within(cancelledCard).queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();

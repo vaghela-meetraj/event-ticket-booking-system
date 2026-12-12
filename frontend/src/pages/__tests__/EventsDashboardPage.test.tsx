@@ -70,6 +70,8 @@ describe('EventsDashboardPage', () => {
     expect(screen.getByText('₹49.50')).toBeInTheDocument();
     expect(screen.getByText('Open Meetup')).toBeInTheDocument();
     expect(screen.getByText('Free')).toBeInTheDocument();
+    expect(screen.getByTestId('event-card-e1').querySelector('img')).not.toBeInTheDocument();
+    expect(screen.getByTestId('event-card-e2').querySelector('img')).not.toBeInTheDocument();
   });
 
   it('displays error banner with retry option when loading fails, and empty state when none match', async () => {
@@ -139,7 +141,7 @@ describe('EventsDashboardPage', () => {
     // Valid search
     await user.clear(screen.getByLabelText(/min price/i));
     await user.clear(screen.getByLabelText(/max price/i));
-    await user.type(screen.getByLabelText(/search name/i), 'Rock');
+    await user.type(screen.getByLabelText(/event name/i), 'Rock');
     await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
     await user.click(screen.getByRole('button', { name: /search/i }));
 

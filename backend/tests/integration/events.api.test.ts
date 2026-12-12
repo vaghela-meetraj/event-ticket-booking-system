@@ -625,4 +625,176 @@ describe('Events API (Integration)', () => {
       ).toBe(400);
     });
   });
+
+  describe('Hardening & Boundary Cases', () => {
+    it('prevents stale PUT metadata updates from overwriting seatsAvailable and enforces totalCapacity floor', async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'CAP-1',
+          name: 'Capacity Guard Show',
+          venue: 'Main Hall',
+          category: 'concert',
+          dateTime: futureIso(5),
+          ticketPrice: 40,
+          seatsAvailable: 10,
+        },
+      });
+
+      // User books 4 tickets -> 4 confirmed, 6 remaining (total capacity = 10)
+      const bookRes = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 4 });
+      expect(bookRes.status).toBe(201);
+
+      // Metadata-only PUT (even if a stale client tried to include seatsAvailable) must not overwrite 6 remaining seats
+      const metaUpdate = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ticketPrice: 55, seatsAvailable: 10 });
+      expect(metaUpdate.status).toBe(200);
+      expect(metaUpdate.body.event.seatsAvailable).toBe(6);
+
+      // Trying to reduce totalCapacity to 0 (or 3 < 4 booked) must be rejected with exact minimum message
+      const belowBooked = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalCapacity: 0 });
+      expect(belowBooked.status).toBe(409);
+      expect(belowBooked.body.error).toContain('4');
+
+      // Setting totalCapacity to 8 (4 booked + 4 remaining) succeeds atomically
+      const validReduce = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalCapacity: 8 });
+      expect(validReduce.status).toBe(200);
+      expect(validReduce.body.event.seatsAvailable).toBe(4);
+    });
+
+    it('handles concurrent PUT updates colliding on the same eventCode cleanly (200 + 409)', async () => {
+      const [e1, e2] = await Promise.all([
+        prisma.event.create({
+          data: {
+            eventCode: 'CONC-U1',
+            name: 'Event 1',
+            venue: 'Hall',
+            category: 'concert',
+            dateTime: futureIso(5),
+            ticketPrice: 20,
+            seatsAvailable: 10,
+          },
+        }),
+        prisma.event.create({
+          data: {
+            eventCode: 'CONC-U2',
+            name: 'Event 2',
+            venue: 'Hall',
+            category: 'concert',
+            dateTime: futureIso(6),
+            ticketPrice: 20,
+            seatsAvailable: 10,
+          },
+        }),
+      ]);
+
+      const [r1, r2] = await Promise.all([
+        request(app)
+          .put(`/api/events/${e1.id}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ eventCode: 'CONC-SHARED' }),
+        request(app)
+          .put(`/api/events/${e2.id}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ eventCode: 'CONC-SHARED' }),
+      ]);
+
+      expect([r1.status, r2.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    });
+
+    it('guards add-seats against exceeding maximum total capacity (1,000,000)', async () => {
+      const evt = await prisma.event.create({
+        data: {
+          eventCode: 'CAP-MAX',
+          name: 'Max Capacity',
+          venue: 'Mega Dome',
+          category: 'sports',
+          dateTime: futureIso(5),
+          ticketPrice: 10,
+          seatsAvailable: 999_990,
+        },
+      });
+
+      const overflowRes = await request(app)
+        .post(`/api/events/${evt.id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 50 });
+
+      expect(overflowRes.status).toBe(400);
+      const dbEvt = await prisma.event.findUnique({ where: { id: evt.id } });
+      expect(dbEvt?.seatsAvailable).toBe(999_990);
+    });
+
+    it('allows ADMIN to view past events via GET /api/events?includePast=true while forbidding USER', async () => {
+      await prisma.event.createMany({
+        data: [
+          {
+            eventCode: 'PAST-TOGGLE',
+            name: 'Old Concert',
+            venue: 'Arena',
+            category: 'concert',
+            dateTime: new Date(pastIso(2)),
+            ticketPrice: 25,
+            seatsAvailable: 10,
+          },
+          {
+            eventCode: 'FUT-TOGGLE',
+            name: 'New Concert',
+            venue: 'Arena',
+            category: 'concert',
+            dateTime: new Date(futureIso(4)),
+            ticketPrice: 25,
+            seatsAvailable: 10,
+          },
+        ],
+      });
+
+      const userForbidden = await request(app)
+        .get('/api/events?includePast=true')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(userForbidden.status).toBe(403);
+
+      const adminAll = await request(app)
+        .get('/api/events?includePast=true')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(adminAll.status).toBe(200);
+      expect(adminAll.body.events.map((e: { eventCode: string }) => e.eventCode)).toEqual([
+        'PAST-TOGGLE',
+        'FUT-TOGGLE',
+      ]);
+    });
+
+    it('evaluates YYYY-MM-DD endDate boundaries strictly in UTC for midnight IST events', async () => {
+      // 2027-06-15 01:00 IST == 2027-06-14 19:30:00Z (falls on June 14 UTC, not June 15 UTC)
+      await prisma.event.create({
+        data: {
+          eventCode: 'IST-MIDNIGHT',
+          name: 'Midnight IST Show',
+          venue: 'Mumbai Club',
+          category: 'concert',
+          dateTime: new Date('2027-06-15T01:00:00+05:30'),
+          ticketPrice: 30,
+          seatsAvailable: 20,
+        },
+      });
+
+      const june14Utc = await request(app)
+        .get('/api/events/search?startDate=2027-06-14&endDate=2027-06-14')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(june14Utc.status).toBe(200);
+      expect(june14Utc.body.events.map((e: { eventCode: string }) => e.eventCode)).toEqual([
+        'IST-MIDNIGHT',
+      ]);
+    });
+  });
 });

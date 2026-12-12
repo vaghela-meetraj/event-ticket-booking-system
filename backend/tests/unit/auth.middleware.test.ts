@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenError, UnauthorizedError } from '../../src/errors/app-error';
-import { requireAdmin, requireAuth } from '../../src/middleware/auth.middleware';
+import { createRequireAuth, requireAdmin, requireAuth } from '../../src/middleware/auth.middleware';
+import type { IUserRepository } from '../../src/repositories/user.repository';
 import { signAccessToken } from '../../src/utils/jwt';
 
 function createReq(authHeader?: string): Partial<Request> {
@@ -102,6 +103,61 @@ describe('Auth & Role Middleware (Unit)', () => {
 
       expect(next).toHaveBeenCalledTimes(1);
       expect(next.mock.calls[0][0]).toBeInstanceOf(UnauthorizedError);
+    });
+  });
+
+  describe('createRequireAuth (live user & role check)', () => {
+    it('rejects with UnauthorizedError (401) when token user no longer exists in repository', async () => {
+      const token = signAccessToken({
+        userId: 'deleted-user',
+        email: 'deleted@example.com',
+        role: 'USER',
+      });
+      const repo = {
+        findByEmail: vi.fn(),
+        findById: vi.fn().mockResolvedValue(null),
+        create: vi.fn(),
+      } as IUserRepository;
+
+      const middleware = createRequireAuth(repo);
+      const req = createReq(`Bearer ${token}`) as Request;
+      const next = vi.fn();
+
+      await middleware(req, {} as Response, next);
+
+      expect(repo.findById).toHaveBeenCalledWith('deleted-user');
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next.mock.calls[0][0]).toBeInstanceOf(UnauthorizedError);
+    });
+
+    it('uses live database role (enforcing demotions immediately) rather than stale token role', async () => {
+      const staleAdminToken = signAccessToken({
+        userId: 'demoted-1',
+        email: 'demoted@example.com',
+        role: 'ADMIN',
+      });
+      const repo = {
+        findByEmail: vi.fn(),
+        findById: vi.fn().mockResolvedValue({
+          id: 'demoted-1',
+          name: 'Demoted',
+          email: 'demoted@example.com',
+          passwordHash: 'hash',
+          role: 'USER',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }),
+        create: vi.fn(),
+      } as IUserRepository;
+
+      const middleware = createRequireAuth(repo);
+      const req = createReq(`Bearer ${staleAdminToken}`) as Request;
+      const next = vi.fn();
+
+      await middleware(req, {} as Response, next);
+
+      expect(next).toHaveBeenCalledWith();
+      expect(req.user?.role).toBe('USER');
     });
   });
 });

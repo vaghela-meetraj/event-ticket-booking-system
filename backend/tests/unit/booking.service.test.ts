@@ -243,4 +243,46 @@ describe('BookingService (Unit)', () => {
       expect(result.status).toBe('cancelled');
     });
   });
+
+  describe('Exact start-time boundary (fake clock)', () => {
+    it('rejects booking and cancellation when current time equals event dateTime', async () => {
+      const exactStart = new Date('2027-06-01T18:00:00.000Z');
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(exactStart);
+
+        const boundaryEvent = makeEvent({ dateTime: exactStart, seatsAvailable: 20 });
+        vi.mocked(eventRepo.findById).mockResolvedValue(boundaryEvent);
+
+        await expect(bookingService.bookTickets('user-1', 'evt-1', 1)).rejects.toBeInstanceOf(
+          BadRequestError,
+        );
+        expect(bookingRepo.createBookingWithSeatDecrement).not.toHaveBeenCalled();
+
+        vi.mocked(bookingRepo.findById).mockResolvedValue(
+          makeBooking({
+            userId: 'user-1',
+            status: 'confirmed',
+            event: {
+              id: boundaryEvent.id,
+              eventCode: boundaryEvent.eventCode,
+              name: boundaryEvent.name,
+              venue: boundaryEvent.venue,
+              category: boundaryEvent.category,
+              dateTime: exactStart,
+              ticketPrice: boundaryEvent.ticketPrice,
+              seatsAvailable: boundaryEvent.seatsAvailable,
+            },
+          }),
+        );
+
+        await expect(bookingService.cancelBooking('user-1', 'bkg-1')).rejects.toBeInstanceOf(
+          BadRequestError,
+        );
+        expect(bookingRepo.cancelBookingWithSeatRestore).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

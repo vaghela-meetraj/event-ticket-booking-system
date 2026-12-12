@@ -571,5 +571,150 @@ describe('Bookings API (Integration)', () => {
       const stillExists = await prisma.event.findUnique({ where: { id: event.id } });
       expect(stillExists).not.toBeNull();
     });
+
+    it('also returns 409 Conflict when deleting an event whose bookings are all cancelled (preserving history)', async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'DEL-CAN-ONLY',
+          name: 'Cancelled History Event',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureDate(5),
+          ticketPrice: 40,
+          seatsAvailable: 10,
+        },
+      });
+
+      const bookRes = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 2 });
+
+      await request(app)
+        .post(`/api/bookings/${bookRes.body.booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      const delRes = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(delRes.status).toBe(409);
+    });
+
+    it('rejects a deleted user valid JWT with 401 across /book, /me, and /cancel (never 500)', async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'DEL-USER-TOK',
+          name: 'User Guard Show',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureDate(5),
+          ticketPrice: 30,
+          seatsAvailable: 10,
+        },
+      });
+
+      await prisma.user.delete({ where: { id: userId } });
+
+      const bookRes = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 2 });
+      expect(bookRes.status).toBe(401);
+
+      const meRes = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(meRes.status).toBe(401);
+
+      const cancelRes = await request(app)
+        .post('/api/bookings/00000000-0000-4000-8000-000000000000/cancel')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(cancelRes.status).toBe(401);
+
+      const dbEvent = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(dbEvent?.seatsAvailable).toBe(10);
+    });
+
+    it('enforces immediate role demotion (ADMIN -> USER in DB) even with an unexpired ADMIN token', async () => {
+      await prisma.user.update({
+        where: { email: 'admin@bookings.test' },
+        data: { role: 'USER' },
+      });
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'DEMOTED-1',
+          name: 'Blocked Event',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureDate(5),
+          ticketPrice: 20,
+          seatsAvailable: 10,
+        });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('handles large ticketPrice * tickets multiplication without Decimal overflow (500) and stores valid bookedAt', async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'BIG-PRICE',
+          name: 'VIP Charter',
+          venue: 'Island',
+          category: 'conference',
+          dateTime: futureDate(5),
+          ticketPrice: 1_000_000,
+          seatsAvailable: 100_000,
+        },
+      });
+
+      const beforeMs = Date.now() - 5_000;
+      const res = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 100_000 });
+      const afterMs = Date.now() + 5_000;
+
+      expect(res.status).toBe(201);
+      expect(res.body.booking.totalPrice).toBe(100_000_000_000);
+      expect(res.body.booking.status).toBe('confirmed');
+      const bookedAtMs = Date.parse(res.body.booking.bookedAt as string);
+      expect(bookedAtMs).toBeGreaterThanOrEqual(beforeMs);
+      expect(bookedAtMs).toBeLessThanOrEqual(afterMs);
+    });
+
+    it('allows exactly 5 of 20 concurrent 1-ticket booking requests to succeed on a 5-seat event', async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'STRESS-20',
+          name: 'Flash Drop',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureDate(5),
+          ticketPrice: 50,
+          seatsAvailable: 5,
+        },
+      });
+
+      const responses = await Promise.all(
+        Array.from({ length: 20 }, (_, i) =>
+          request(app)
+            .post(`/api/events/${event.id}/book`)
+            .set('Authorization', `Bearer ${i % 2 === 0 ? userToken : otherUserToken}`)
+            .send({ tickets: 1 }),
+        ),
+      );
+
+      const createdCount = responses.filter((r) => r.status === 201).length;
+      const conflictCount = responses.filter((r) => r.status === 409).length;
+
+      expect(createdCount).toBe(5);
+      expect(conflictCount).toBe(15);
+
+      const dbEvent = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(dbEvent?.seatsAvailable).toBe(0);
+    });
   });
 });

@@ -53,7 +53,7 @@ model Booking {
   userId     String        @map("user_id")
   eventId    String        @map("event_id")
   tickets    Int
-  totalPrice Decimal       @map("total_price") @db.Decimal(10, 2)
+  totalPrice Decimal       @map("total_price") @db.Decimal(16, 2)
   bookedAt   DateTime      @default(now()) @map("booked_at")
   status     BookingStatus @default(confirmed)
   updatedAt  DateTime      @updatedAt @map("updated_at")

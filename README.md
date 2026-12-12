@@ -2,6 +2,9 @@
 
 Evento is a full-stack ticket booking application built for the Event Ticket Booking System TDD kata. Attendees can discover upcoming events, reserve tickets, and manage their bookings. Administrators can publish events and manage their capacity. The API uses PostgreSQL transactions to keep seat inventory and booking records consistent when requests overlap.
 
+[Open the live Evento app](https://event-ticket-booking-system-tau-gules.vercel.app)<br>
+**Note:** The backend is hosted on Render's free tier, so the first API request after a period of inactivity may take up to a minute.
+
 [Run locally](#run-locally) · [Screenshots](#screenshots) · [Architecture](#architecture) · [API reference](#api-reference) · [Tests](#tests-and-verification) · [My AI Usage](#my-ai-usage)
 
 ## What you can do

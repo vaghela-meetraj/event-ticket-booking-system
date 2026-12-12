@@ -31,3 +31,5 @@ npm-debug.log*
 assessment.md
 Event Ticket Booking System Incubyte Assessment.pdf
 
+.vercel
+.env*

@@ -91,3 +91,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
   return parsedBody as T;
 }
+
+export function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiClientError ? error.message : fallback;
+}

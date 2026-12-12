@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { bookingsApi } from '../api/bookings.api';
-import { ApiClientError } from '../api/client';
+import { getErrorMessage } from '../api/client';
 import type { BookingDto, EventDto } from '../types/api';
 import { calculateLiveTotal, formatDateTime, formatPrice } from '../utils/formatters';
 
@@ -37,11 +37,7 @@ export function BookTicketsModal({ event, onClose, onBooked }: BookTicketsModalP
       const { booking } = await bookingsApi.bookTickets(event.id, parsedTickets);
       onBooked(booking);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Unable to complete booking. Please try again.',
-      );
+      setError(getErrorMessage(err, 'Unable to complete booking. Please try again.'));
     } finally {
       setSubmitting(false);
     }

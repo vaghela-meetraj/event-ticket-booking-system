@@ -18,6 +18,9 @@ const INITIAL_FILTERS: EventSearchFilters = {
   maxPrice: '',
 };
 
+const INPUT_CLASS =
+  'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
+
 export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBarProps) {
   const [filters, setFilters] = useState<EventSearchFilters>(INITIAL_FILTERS);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -76,7 +79,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
             value={filters.name ?? ''}
             onChange={(e) => updateField('name', e.target.value)}
             placeholder="Concert, Summit..."
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -90,7 +93,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
             value={filters.venue ?? ''}
             onChange={(e) => updateField('venue', e.target.value)}
             placeholder="Arena, Stadium..."
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -102,7 +105,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
             id="search-category"
             value={filters.category ?? ''}
             onChange={(e) => updateField('category', e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           >
             <option value="">All Categories</option>
             <option value="concert">Concert</option>
@@ -125,7 +128,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
               value={filters.minPrice ?? ''}
               onChange={(e) => updateField('minPrice', e.target.value)}
               placeholder="0"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -140,7 +143,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
               value={filters.maxPrice ?? ''}
               onChange={(e) => updateField('maxPrice', e.target.value)}
               placeholder="500"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
@@ -157,7 +160,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
               type="date"
               value={filters.startDate ?? ''}
               onChange={(e) => updateField('startDate', e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -169,7 +172,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
               type="date"
               value={filters.endDate ?? ''}
               onChange={(e) => updateField('endDate', e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
         </div>

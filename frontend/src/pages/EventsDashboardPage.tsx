@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiClientError } from '../api/client';
+import { getErrorMessage } from '../api/client';
 import { eventsApi, type EventSearchFilters } from '../api/events.api';
+import { AlertBanner } from '../components/AlertBanner';
 import { BookTicketsModal } from '../components/BookTicketsModal';
 import { EventCard } from '../components/EventCard';
 import { EventSearchBar } from '../components/EventSearchBar';
@@ -22,9 +23,7 @@ export function EventsDashboardPage() {
       const res = await eventsApi.listUpcoming();
       setEvents(res.events);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : 'Unable to load upcoming events.',
-      );
+      setError(getErrorMessage(err, 'Unable to load upcoming events.'));
     } finally {
       setLoading(false);
     }
@@ -42,7 +41,7 @@ export function EventsDashboardPage() {
       const res = await eventsApi.search(filters);
       setEvents(res.events);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Search failed.');
+      setError(getErrorMessage(err, 'Search failed.'));
     } finally {
       setSearching(false);
     }
@@ -83,31 +82,33 @@ export function EventsDashboardPage() {
       />
 
       {successMessage && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        <AlertBanner
+          variant="success"
+          action={
+            <Link to="/bookings" className="font-semibold underline hover:text-emerald-900">
+              View My Bookings
+            </Link>
+          }
         >
-          <span>{successMessage}</span>
-          <Link to="/bookings" className="font-semibold underline hover:text-emerald-900">
-            View My Bookings
-          </Link>
-        </div>
+          {successMessage}
+        </AlertBanner>
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        <AlertBanner
+          variant="error"
+          action={
+            <button
+              type="button"
+              onClick={() => void loadUpcoming()}
+              className="rounded-lg bg-rose-100 px-3 py-1 font-semibold text-rose-800 hover:bg-rose-200 cursor-pointer"
+            >
+              Retry
+            </button>
+          }
         >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => void loadUpcoming()}
-            className="rounded-lg bg-rose-100 px-3 py-1 font-semibold text-rose-800 hover:bg-rose-200 cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
+          {error}
+        </AlertBanner>
       )}
 
       {loading ? (

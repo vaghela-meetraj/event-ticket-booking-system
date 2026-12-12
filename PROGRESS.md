@@ -73,9 +73,9 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 ### Phase 4: Frontend SPA (React + Tailwind CSS)
 - [x] API client, AuthContext, and protected route wrappers (User & Admin).
 - [x] Registration and Login pages with validation & error feedback.
-- [ ] Events Dashboard / Homepage showing upcoming events, status badges, and search/filter controls (`name`, `venue`, `category`, date range, price range).
-- [ ] Booking modal/flow with ticket count selector and disabled "Book" button for sold-out or started/past events.
-- [ ] "My Bookings" page displaying booking history, total price, status, and conditional "Cancel" button.
+- [x] Events Dashboard / Homepage showing upcoming events, status badges, and search/filter controls (`name`, `venue`, `category`, date range, price range).
+- [x] Booking modal/flow with ticket count selector and disabled "Book" button for sold-out or started/past events.
+- [x] "My Bookings" page displaying booking history, total price, status, and conditional "Cancel" button.
 - [ ] Admin Dashboard / Forms to create, edit, delete events, and add seats.
 - [ ] Frontend component & flow tests (Vitest + React Testing Library).
 

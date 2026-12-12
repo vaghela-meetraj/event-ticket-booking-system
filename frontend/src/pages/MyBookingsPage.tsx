@@ -2,7 +2,8 @@ import { Calendar, MapPin, Ticket } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../api/bookings.api';
-import { ApiClientError } from '../api/client';
+import { getErrorMessage } from '../api/client';
+import { AlertBanner } from '../components/AlertBanner';
 import type { BookingDto } from '../types/api';
 import { formatDateTime, formatPrice } from '../utils/formatters';
 
@@ -19,9 +20,7 @@ export function MyBookingsPage() {
       const res = await bookingsApi.getMyBookings();
       setBookings(res.bookings);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : 'Unable to load your bookings.',
-      );
+      setError(getErrorMessage(err, 'Unable to load your bookings.'));
     } finally {
       setLoading(false);
     }
@@ -38,9 +37,7 @@ export function MyBookingsPage() {
       const { booking } = await bookingsApi.cancelBooking(bookingId);
       setBookings((prev) => prev.map((b) => (b.id === bookingId ? booking : b)));
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : 'Unable to cancel booking.',
-      );
+      setError(getErrorMessage(err, 'Unable to cancel booking.'));
     } finally {
       setCancellingId(null);
     }
@@ -55,14 +52,7 @@ export function MyBookingsPage() {
         </p>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-        >
-          {error}
-        </div>
-      )}
+      {error && <AlertBanner variant="error">{error}</AlertBanner>}
 
       {loading ? (
         <div role="status" className="py-12 text-center text-sm font-medium text-slate-500">

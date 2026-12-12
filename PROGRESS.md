@@ -15,7 +15,7 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 | **Frontend** | React + Vite + TypeScript + Tailwind CSS + React Router | Pure SPA matching assessment requirements (`HTML5, CSS3, Tailwind, and React`), fast dev/build, type-safe API integration. |
 | **Auth & RBAC** | Stateless JWT (`Bearer` token) + `bcrypt` + `USER`/`ADMIN` roles | Standard REST authentication; public registration enforces `USER` role while admin account is provisioned via seed script. |
 | **Testing** | Vitest + Supertest (Backend) / Vitest + React Testing Library (Frontend) | Fast TypeScript-native test runner across both workspaces; supports unit tests, real Postgres integration tests, UI tests, and coverage/test reports. |
-| **Git & AI Co-Authorship** | Red-Green-Refactor milestones gated by user review + `Co-authored-by: Gemini <noreply@google.com>` | Keeps TDD history clean and transparent; commits only occur after showing diff + observed vs. expected test results and receiving explicit user approval. |
+| **Git & AI Co-Authorship** | Red-Green-Refactor milestones gated by user review, with trailers for the AI tools that contributed | Commits follow review of the diff and observed versus expected test results. Both Gemini and Codex are credited where they contributed. |
 
 ---
 
@@ -96,8 +96,8 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 
 ### Phase 5 & Milestones C–D: Deployment, Verification & Deliverables
 
-> **Handoff Note for Next IDE / AI Session** (Updated: 2026-12-12 22:30 IST):
-> Review `AGENTS.md` and `assessment.md` before making edits. Follow strict **Red → Green → Refactor** TDD, use Conventional Commits with **two blank lines** before `Co-authored-by:` (`git commit --cleanup=whitespace ...`), and **never** commit or push without explicit user instruction.
+> **Handoff note** (updated 2026-12-13 IST).
+> Review `AGENTS.md` and `assessment.md` before edits. Follow **Red → Green → Refactor** and use Conventional Commits. The installed Git collapses consecutive blank lines with `--cleanup=whitespace`. Use the approved `--cleanup=verbatim` to preserve the two empty lines before `Co-authored-by:`. Staging, committing, and pushing require explicit approval.
 
 ---
 
@@ -105,71 +105,46 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 
 ### Git State (`main`)
 - **Remote (`origin/main`):** `2e2debe` (`refactor(frontend): extract ModalShell and shared EVENT_CATEGORIES constant`).
-- **Local Commits on `main` (5 unpushed commits ahead of `origin/main`):**
+- **Application commits on `main` (9 ahead of `origin/main` at the start of Milestone C):**
   1. `08f5417` — Milestone A **Red**: `Booking.totalPrice` widened to `@db.Decimal(16, 2)` + failing hardening/race/boundary tests.
   2. `c5b6090` — Milestone A **Green**: live DB user/role check in `createRequireAuth`, `totalCapacity >= confirmedBooked` guard on `PUT /api/events/:id`, `MAX_SEATS_CAPACITY` overflow check on `add-seats`, and `ADMIN`-only `GET /api/events?includePast=true`.
   3. `59b60ea` — Milestone A **Refactor**: `listMany()` helper in `PrismaEventRepository`, `listUpcomingEvents()` delegation in `EventService`, unit mock/test completion, and `PROGRESS.md` update.
   4. `d7d80fc` — Milestone B **Red**: failing Vitest/RTL tests for `₹` INR formatting, `LandingPage`, `totalCapacity` edit validation, custom categories, `includePast` toggle, mid-session `401` auto-logout, and double-click booking guard.
   5. `c0dd7ba` — Milestone B **Green**: implemented INR (`₹`), `LandingPage` at `/`, capacity-safe `EventFormModal`, custom categories, Admin **Show past events** toggle, mid-session `401` logout + `submittingRef` guard, and modular Playwright specs (`auth.spec.ts`, `booking.spec.ts`, `admin.spec.ts`).
-- **Modified Tracked Files (Uncommitted — Ready for Milestone B Refactor Commit):**
-  - `frontend/src/utils/formatters.ts` (added `formatCategoryLabel`, `isPastEvent`)
-  - `frontend/src/components/EventCard.tsx` (reuses `isPastEvent`)
-  - `frontend/src/components/EventSearchBar.tsx` (reuses `formatCategoryLabel`)
-  - `frontend/src/components/EventFormModal.tsx` (extracted pure `validateEventForm`, reuses `getAvailableCategories` & `formatCategoryLabel`)
-  - `frontend/src/pages/AdminEventsPage.tsx` (reuses `isPastEvent`)
-  - `PROGRESS.md` (this file)
-- **Untracked Files in Working Tree (Hold for Milestone C Commits):**
-  - `docs/TEST_REPORT.md` and `docs/screenshots/01-login-page.png` .. `06-admin-panel.png` (pre-Milestone-B snapshot; refresh in Milestone C before committing)
-  - `prompts/transcript.jsonl` and `prompts/transcript_full.jsonl` (keep raw/unedited; append next IDE session transcript in Milestone C)
+  6. `5e03fa9` — Milestone B **Refactor**: shared formatting and extracted event-form validation.
+  7. `1933c77` — Evento **Red**: specified navigation, protected-route return, account and booking dialogs, and responsive behavior.
+  8. `429d201` — Evento **Red** follow-up: covered the sticky navbar, sliding underline, compact desktop layout, and cards without photos.
+  9. `42ccb89` — Evento **Green**: implemented the approved responsive design, sticky navigation, reduced-motion support, and account dialogs.
+- **JWT startup follow-up on `main` (11 commits ahead of `origin/main` as of this update):**
+  1. `d236426` — **Red**: added six configuration tests and reproduced four startup validation failures.
+  2. `8a84d5f` — **Green**: removed the signing-secret fallback and required a valid value at startup.
 - **Ignored Files (Never Commit):** `assessment.md`, `Event Ticket Booking System Incubyte Assessment.pdf`, `.env`, `test-results/`, `playwright-report/`.
 
 ### Local Infrastructure & Verified Baseline
 - **Docker PostgreSQL (`docker-compose.yml`):** Container `etbs-kata-postgres` (`postgres:16-alpine`) on port **`5433`** with `event_booking_dev` and `event_booking_test`. Latest migration `20261212161021_widen_booking_total_price_decimal` is already applied to both databases.
   - Ensure Docker container is running when resuming: `docker compose up -d` (Docker binary on this Mac: `/Applications/Docker.app/Contents/Resources/bin/docker`).
-- **Latest Verified Passing Suites (before this `PROGRESS.md` edit):**
-  - **Backend (`npm --prefix backend test`):** `10` test files passed, **`108/108`** tests passed (`typecheck`, `lint`, and `build` also exit `0`).
-  - **Frontend (`npm --prefix frontend test`):** `13` test files passed, **`51/51`** tests passed (`typecheck` and `vite build` exit `0`).
-  - **Playwright E2E (`npm --prefix frontend run test:e2e`):** `3` specs passed (`auth.spec.ts`, `booking.spec.ts`, `admin.spec.ts`). Note: `playwright.config.ts` supports `PLAYWRIGHT_BASE_URL` and `helpers.ts` supports `PLAYWRIGHT_API_URL` if custom ports are needed.
+- **Verified baseline for `42ccb89` (2026-12-13 IST)**
+  - Backend coverage run: **108/108** tests in 10 files. Typecheck, lint, and build passed.
+  - Frontend coverage run: **56/56** tests in 13 files. Typecheck and build passed.
+  - Playwright: **12/12** tests in 4 specs covering auth, booking, admin, and responsive behavior.
+  - See the [test report](docs/TEST_REPORT.md) for coverage and the [README](README.md) for reproduction steps.
+- **Verified baseline for `8a84d5f` (2026-12-13 IST)**. Passed 114 backend, 56 frontend, and 12 Playwright tests, plus lint, type checks, builds, and a production-mode API smoke check on localhost.
 
 ---
 
 ## 5. Detailed Remaining Work Roadmap
 
-### Step 1 (Immediate): Close & Commit Milestone B Refactor
-- [ ] Re-run verification across both workspaces after handoff edits:
-  - `npm --prefix backend run typecheck && npm --prefix backend run lint && npm --prefix backend test`
-  - `npm --prefix frontend test && npm --prefix frontend run typecheck && npm --prefix frontend run build`
-  - Optionally re-run Playwright E2E (`npm --prefix frontend run test:e2e`) with dev servers (`npm --prefix backend run dev`, `npm --prefix frontend run dev`) and seeded DB (`npm --prefix backend run seed`).
-- [ ] With user approval, stage and commit the 6 verified **Milestone B Refactor** files (`PROGRESS.md`, `frontend/src/utils/formatters.ts`, `frontend/src/components/EventCard.tsx`, `frontend/src/components/EventSearchBar.tsx`, `frontend/src/components/EventFormModal.tsx`, `frontend/src/pages/AdminEventsPage.tsx`) using `--cleanup=whitespace` and the `Co-authored-by:` trailer (keep `docs/` and `prompts/` out of this commit).
-- [ ] Push `main` commits (`08f5417` through Milestone B Refactor) to `origin/main` when explicitly instructed by the user.
+### Milestone C: Test Report, Screenshots, README, and Prompts Archive
 
-### Milestone C: Test Report, Screenshots, `README.md`, & Prompts Archive
-- [ ] **C.1 Refresh Coverage & `docs/TEST_REPORT.md`:**
-  - Run `npm --prefix backend run test:coverage` (`108` tests) and `npm --prefix frontend run test:coverage` (`51` tests) plus `npm --prefix frontend run test:e2e` (`3` specs).
-  - Rewrite/update `docs/TEST_REPORT.md` with post-Milestone-A & post-Milestone-B counts, coverage percentages, concurrency/hardening verification notes, INR (`₹`) currency, and split Playwright E2E summary.
-- [ ] **C.2 Refresh UI Screenshots (`docs/screenshots/`):**
-  - Capture fresh Playwright screenshots against the updated UI showing:
-    - Public Landing Page (`/`) with Sign In / Create Account CTAs (`00-landing-page.png`)
-    - Login Page (`01-login-page.png`)
-    - Events Dashboard with `₹` INR pricing & custom categories filter (`02-events-dashboard.png`)
-    - Book Tickets Modal with live `₹` total (`03-book-tickets-modal.png`)
-    - My Bookings with `₹` total paid & Cancel action (`04-my-bookings.png`)
-    - Admin Create/Edit Modal showing custom category & `Total Capacity` (`05-admin-create-event-modal.png`)
-    - Admin Panel with `Show past events` toggle & management actions (`06-admin-panel.png`)
-  - Commit updated `docs/TEST_REPORT.md` and `docs/screenshots/`.
-- [ ] **C.3 Create Comprehensive `README.md`:**
-  - Project overview, SOLID layered backend architecture (`routes` → `controllers` → `services` → `repositories`), and React SPA structure.
-  - Domain & security design notes: JWT live DB user/role check, atomic seat decrement/restore, `totalCapacity >= confirmedBooked` guard, `totalPrice` historical snapshot, why cancelled-booking deletion returns `409` (audit integrity), and UTC `endDate` inclusivity.
-  - Local setup guide: Docker (`docker compose up -d`), `backend/.env` (`PORT=3000`, `DATABASE_URL` on port `5433`, `JWT_SECRET`, `CORS_ORIGIN`), Prisma migrations & seed (`npm run prisma:migrate`, `npm run seed`, seeded admin credentials `admin@eventbook.local`), frontend `.env` (`VITE_API_URL`), and all test/coverage/E2E commands.
-  - Embedded screenshots (`docs/screenshots/...`), link to `docs/TEST_REPORT.md`, and live deployment URL (populated in Milestone D).
-  - **Mandatory `"My AI Usage"` section** (per `assessment.md`): tools used (Gemini / Antigravity + any IDE assistant used to finish Milestones C–D), concrete examples of how AI was used (TDD Red-Green-Refactor test/code generation, concurrency & edge-case analysis, E2E automation, debugging), and personal reflection on workflow impact and verification discipline.
-- [ ] **C.4 Finalize `prompts/` Archive:**
-  - Keep existing raw exports (`prompts/transcript.jsonl`, `prompts/transcript_full.jsonl`) unmodified (only redact personal info, secrets, or sensitive local paths if needed—never summarize or convert).
-  - Export and add the complete raw transcript(s) from the new IDE session(s) used for Milestones B wrap-up, C, and D before final submission.
+- [x] **C.1 Test report.** Refreshed coverage and documented 114 backend, 56 frontend, and 12 Playwright passes in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+- [x] **C.2 Final screenshots.** Captured the landing page, sign-in dialog, event dashboard, booking dialog, booking history, admin panel, and create/edit dialogs using the running app and a seeded PostgreSQL database. The screenshots show INR pricing, a custom category, and the capacity floor. Added mobile captures of the landing and events pages at 430 × 932.
+- [x] **C.3 README.** Added the project overview, architecture, Docker and database setup, test commands, screenshots, and the required **My AI Usage** section.
+- [x] **C.4 Prompts.** The original Antigravity export, Codex conversation, and standalone Claude assessment review are archived and linked from the README. Refresh the archives after further AI-assisted work.
+- [x] **C.5 Commit deliverables.** The README, test report, final screenshots, and assessment conversation archives are included in the Milestone C commit.
 
 ### Milestone D: Cloud Deployment & Final Assessment Audit
 - [ ] **D.1 SPA Routing & Production Config Check:**
-  - Add `frontend/vercel.json` SPA rewrite (`{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`) so direct browser refreshes on `/login`, `/register`, `/bookings`, or `/admin` do not return `404` in production.
+  - The SPA rewrite in `frontend/vercel.json` is already committed. Verify that direct visits and refreshes work for `/events`, `/login`, `/register`, `/bookings`, and `/admin` on the deployed frontend.
   - Verify `backend/src/app.ts` `cors()` config handles the deployed frontend origin cleanly (no trailing slash mismatch in `CORS_ORIGIN`).
   - Confirm `prisma/seed.ts` sets strong production admin credentials (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`) via env vars when run in production.
 - [ ] **D.2 Provision Managed PostgreSQL (Neon or Supabase free tier):**
@@ -182,7 +157,8 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
   - Update `README.md` with the live deployed URLs and commit.
 - [ ] **D.4 Final Assessment Audit & Submission Packaging (`assessment.md`):**
   - Verify every functional, business-rule, security, TDD commit history (`Red → Green → Refactor`), `Co-authored-by:` two-blank-line format, `README.md`, `docs/TEST_REPORT.md`, screenshots, and `prompts/` requirement in `assessment.md`.
-  - Confirm `git status` is clean, `.env` / secrets are excluded, `assessment.md` and PDF are untouched/ignored, and all commits are pushed to GitHub.
+  - All 31 application commits have AI co-author trailers. The first 25 use one blank line before the trailer. The six most recent commits use two. Correcting the older commit messages changes historical commit hashes and requires approval.
+  - Confirm the working tree is clean and that the original assessment, environment files, and secrets remain excluded. Refresh the AI archive with any additional deployment or submission work. Push to GitHub with explicit approval if submitting a repository link.
   - Share public GitHub repository URL, or create & verify a Git bundle if submitting offline:
     ```bash
     git bundle create <your-full-name>.bundle --all

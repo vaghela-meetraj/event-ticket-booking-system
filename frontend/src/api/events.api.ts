@@ -11,6 +11,18 @@ export interface EventSearchFilters {
   maxPrice?: string;
 }
 
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export type UpdateEventPayload = Partial<CreateEventPayload>;
+
 export const eventsApi = {
   listUpcoming(): Promise<{ events: EventDto[] }> {
     return apiRequest<{ events: EventDto[] }>('/api/events');
@@ -28,5 +40,32 @@ export const eventsApi = {
 
     const qs = params.toString();
     return apiRequest<{ events: EventDto[] }>(qs ? `/api/events/search?${qs}` : '/api/events/search');
+  },
+
+  create(payload: CreateEventPayload): Promise<{ event: EventDto }> {
+    return apiRequest<{ event: EventDto }>('/api/events', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  update(id: string, payload: UpdateEventPayload): Promise<{ event: EventDto }> {
+    return apiRequest<{ event: EventDto }>(`/api/events/${id}`, {
+      method: 'PUT',
+      body: payload,
+    });
+  },
+
+  delete(id: string): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/api/events/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  addSeats(id: string, seats: number): Promise<{ event: EventDto }> {
+    return apiRequest<{ event: EventDto }>(`/api/events/${id}/add-seats`, {
+      method: 'POST',
+      body: { seats },
+    });
   },
 };

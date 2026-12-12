@@ -79,10 +79,26 @@ Tracking architectural decisions, completed milestones, and remaining tasks for 
 - [x] Admin Dashboard / Forms to create, edit, delete events, and add seats.
 - [x] Frontend component & flow tests (Vitest + React Testing Library).
 
-### Phase 5: Deployment, Verification & Deliverables
-- [ ] Run full backend + frontend test suites and generate test report.
+### Milestone A: Backend Hardening & Edge-Case Coverage (TDD: Red → Green → Refactor)
+- [x] Widen `Booking.totalPrice` to `DECIMAL(16, 2)` via Prisma migration across `dev` and `test` databases.
+- [x] Live DB user & role verification in `createRequireAuth(userRepository)` (deleted user `401`, demoted admin immediate `403`).
+- [x] Total capacity guard (`totalCapacity >= confirmedBooked`) replacing raw `seatsAvailable` on `PUT /api/events/:id`.
+- [x] `POST /api/events/:id/add-seats` maximum capacity overflow guard (`MAX_SEATS_CAPACITY = 1,000,000`).
+- [x] Admin-only `GET /api/events?includePast=true` (Admin `200`, standard User `403`).
+- [x] Exact `dateTime === now` fake-clock boundary tests, 20-way concurrent booking race test, clean `500` error handler unit test, UTC midnight IST `endDate` boundary test, and cancelled-only booking `DELETE` `409` test.
+
+### Milestone B: Frontend Enhancements & Modular Playwright E2E
+- [ ] Update `EventFormModal` edit flow to send `totalCapacity` and surface confirmed booking minimums cleanly.
+- [ ] Admin UI: custom category input/creation + past-events toggle (`includePast=true`).
+- [ ] Optional public Landing Page on `/` for unauthenticated visitors and currency display polish.
+- [ ] Frontend tests for mid-session `401` token expiration and double-click booking guard.
+- [ ] Split Playwright E2E tests into `auth.spec.ts`, `booking.spec.ts`, and `admin.spec.ts`.
+
+### Phase 5 & Milestones C–D: Deployment, Verification & Deliverables
+- [x] Run full backend + frontend test suites and generate initial test report (`docs/TEST_REPORT.md` + Playwright E2E).
+- [x] Capture screenshots of final application in action (`docs/screenshots/`).
+- [ ] Refresh `docs/TEST_REPORT.md` & screenshots after Milestone B changes.
 - [ ] Deploy PostgreSQL (Neon/Supabase), backend API, and frontend SPA; verify end-to-end live flow.
-- [ ] Capture screenshots of final application in action.
 - [ ] Write comprehensive `README.md` (overview, local setup, screenshots, test report, deployed link, mandatory **"My AI Usage"** section).
 - [ ] Place complete, unedited AI session history files in `prompts/`.
 - [ ] Final audit against all requirements in `assessment.md` and prepare GitHub link / `.bundle`.

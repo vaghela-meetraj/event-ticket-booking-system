@@ -121,21 +121,21 @@ export class PrismaEventRepository implements IEventRepository {
     return row ? toEventRecord(row) : null;
   }
 
-  async findUpcoming(now: Date): Promise<EventRecord[]> {
+  private async listMany(where?: Prisma.EventWhereInput): Promise<EventRecord[]> {
     const rows = await this.prisma.event.findMany({
-      where: { dateTime: { gt: now } },
+      ...(where ? { where } : {}),
       include: CONFIRMED_BOOKINGS_INCLUDE,
       orderBy: { dateTime: 'asc' },
     });
     return rows.map(toEventRecord);
   }
 
+  async findUpcoming(now: Date): Promise<EventRecord[]> {
+    return this.listMany({ dateTime: { gt: now } });
+  }
+
   async findAll(): Promise<EventRecord[]> {
-    const rows = await this.prisma.event.findMany({
-      include: CONFIRMED_BOOKINGS_INCLUDE,
-      orderBy: { dateTime: 'asc' },
-    });
-    return rows.map(toEventRecord);
+    return this.listMany();
   }
 
   async search(criteria: EventSearchCriteria): Promise<EventRecord[]> {
@@ -163,12 +163,7 @@ export class PrismaEventRepository implements IEventRepository {
       ...(priceFilter ? { ticketPrice: priceFilter } : {}),
     };
 
-    const rows = await this.prisma.event.findMany({
-      where,
-      include: CONFIRMED_BOOKINGS_INCLUDE,
-      orderBy: { dateTime: 'asc' },
-    });
-    return rows.map(toEventRecord);
+    return this.listMany(where);
   }
 
   async update(id: string, data: UpdateEventRecordInput): Promise<EventRecord | null> {

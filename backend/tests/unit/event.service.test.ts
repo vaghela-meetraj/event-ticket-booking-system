@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestError, ConflictError, NotFoundError } from '../../src/errors/app-error';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../src/errors/app-error';
 import type { EventRecord, IEventRepository } from '../../src/repositories/event.repository';
 import { EventService } from '../../src/services/event.service';
 
@@ -9,6 +14,7 @@ function createMockEventRepo(): IEventRepository {
     findById: vi.fn(),
     findByEventCode: vi.fn(),
     findUpcoming: vi.fn(),
+    findAll: vi.fn(),
     search: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -240,6 +246,36 @@ describe('EventService (Unit)', () => {
 
       expect(eventRepo.addSeats).toHaveBeenCalledWith('evt-1', 50);
       expect(updated.seatsAvailable).toBe(150);
+    });
+  });
+
+  describe('listEvents', () => {
+    it('returns upcoming events by default and allows ADMIN to list all events including past', async () => {
+      const upcoming = [makeEvent({ id: 'evt-upcoming' })];
+      const all = [makeEvent({ id: 'evt-past' }), ...upcoming];
+      vi.mocked(eventRepo.findUpcoming).mockResolvedValue(upcoming);
+      vi.mocked(eventRepo.findAll).mockResolvedValue(all);
+
+      await expect(eventService.listEvents()).resolves.toEqual(upcoming);
+      await expect(
+        eventService.listEvents({ includePast: true, callerRole: 'ADMIN' }),
+      ).resolves.toEqual(all);
+      await expect(
+        eventService.listEvents({ includePast: true, callerRole: 'USER' }),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+    });
+  });
+
+  describe('updateEvent totalCapacity', () => {
+    it('forwards totalCapacity updates cleanly to repository', async () => {
+      const existing = makeEvent({ id: 'evt-1', seatsAvailable: 10, confirmedBooked: 5 });
+      vi.mocked(eventRepo.findById).mockResolvedValue(existing);
+      vi.mocked(eventRepo.update).mockResolvedValue({ ...existing, seatsAvailable: 15 });
+
+      const updated = await eventService.updateEvent('evt-1', { totalCapacity: 20 });
+
+      expect(eventRepo.update).toHaveBeenCalledWith('evt-1', { totalCapacity: 20 });
+      expect(updated.seatsAvailable).toBe(15);
     });
   });
 });

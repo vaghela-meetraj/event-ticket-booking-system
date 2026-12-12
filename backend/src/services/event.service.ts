@@ -68,9 +68,12 @@ export class EventService {
   }
 
   async listUpcomingEvents(): Promise<EventDto[]> {
-    return this.eventRepository.findUpcoming(new Date());
+    return this.listEvents({ includePast: false });
   }
 
+  /**
+   * Lists upcoming events by default, or all events (including started/past) when requested by an ADMIN.
+   */
   async listEvents(options: { includePast?: boolean; callerRole?: UserRole } = {}): Promise<EventDto[]> {
     if (options.includePast) {
       if (options.callerRole !== 'ADMIN') {

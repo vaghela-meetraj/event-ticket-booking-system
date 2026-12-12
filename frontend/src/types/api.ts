@@ -22,6 +22,7 @@ export interface EventDto {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  confirmedBooked?: number;
   createdAt: string;
   updatedAt: string;
 }

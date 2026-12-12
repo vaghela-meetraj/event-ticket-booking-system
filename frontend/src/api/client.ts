@@ -3,6 +3,15 @@ import type { ApiErrorBody } from '../types/api';
 const TOKEN_STORAGE_KEY = 'etbs_auth_token';
 const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000';
 
+let unauthorizedHandler: (() => void) | null = null;
+
+/**
+ * Registers a listener invoked when a protected endpoint returns 401 mid-session.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 export class ApiClientError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -80,6 +89,14 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !path.startsWith('/api/auth/login') &&
+      !path.startsWith('/api/auth/register')
+    ) {
+      clearStoredToken();
+      unauthorizedHandler?.();
+    }
     const errBody = (parsedBody ?? {}) as ApiErrorBody;
     throw new ApiClientError(
       response.status,

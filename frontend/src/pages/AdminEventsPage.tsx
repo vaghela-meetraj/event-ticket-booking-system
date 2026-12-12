@@ -6,10 +6,16 @@ import { AddSeatsModal } from '../components/AddSeatsModal';
 import { AlertBanner } from '../components/AlertBanner';
 import { EventFormModal } from '../components/EventFormModal';
 import type { EventDto } from '../types/api';
-import { formatDateTime, formatPrice, getCategoryBadgeClass } from '../utils/formatters';
+import {
+  formatDateTime,
+  formatPrice,
+  getAvailableCategories,
+  getCategoryBadgeClass,
+} from '../utils/formatters';
 
 export function AdminEventsPage() {
   const [events, setEvents] = useState<EventDto[]>([]);
+  const [includePast, setIncludePast] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -24,14 +30,16 @@ export function AdminEventsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await eventsApi.listUpcoming();
+      const res = includePast
+        ? await eventsApi.listUpcoming({ includePast: true })
+        : await eventsApi.listUpcoming();
       setEvents(res.events);
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to load events.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [includePast]);
 
   useEffect(() => {
     void loadEvents();
@@ -98,14 +106,25 @@ export function AdminEventsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          Create Event
-        </button>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includePast}
+              onChange={(e) => setIncludePast(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            Show past events
+          </label>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Create Event
+          </button>
+        </div>
       </div>
 
       {successMessage && <AlertBanner variant="success">{successMessage}</AlertBanner>}
@@ -154,6 +173,11 @@ export function AdminEventsPage() {
                     {evt.category}
                   </span>
                   <span className="font-mono text-xs text-slate-500">{evt.eventCode}</span>
+                  {new Date(evt.dateTime).getTime() <= Date.now() && (
+                    <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                      Past
+                    </span>
+                  )}
                 </div>
                 <h2 className="text-lg font-bold text-slate-900">{evt.name}</h2>
                 <p className="text-sm text-slate-600">
@@ -231,6 +255,7 @@ export function AdminEventsPage() {
       {formModalOpen && (
         <EventFormModal
           eventToEdit={editingEvent}
+          availableCategories={getAvailableCategories(events)}
           onClose={() => {
             setFormModalOpen(false);
             setEditingEvent(null);

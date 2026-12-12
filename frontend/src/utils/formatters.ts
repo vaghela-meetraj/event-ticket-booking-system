@@ -1,10 +1,21 @@
 export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 
+export function getAvailableCategories(events: Array<{ category: string }>): string[] {
+  const seen = new Set<string>(EVENT_CATEGORIES);
+  for (const evt of events) {
+    const normalized = evt.category.trim().toLowerCase();
+    if (normalized) {
+      seen.add(normalized);
+    }
+  }
+  return Array.from(seen);
+}
+
 export function formatPrice(amount: number): string {
   if (amount === 0) {
     return 'Free';
   }
-  return `$${amount.toFixed(2)}`;
+  return `₹${amount.toFixed(2)}`;
 }
 
 export function calculateLiveTotal(unitPrice: number, tickets: number): string {
@@ -15,7 +26,7 @@ export function calculateLiveTotal(unitPrice: number, tickets: number): string {
     return 'Free';
   }
   const totalCents = Math.round(unitPrice * 100) * tickets;
-  return `$${(totalCents / 100).toFixed(2)}`;
+  return `₹${(totalCents / 100).toFixed(2)}`;
 }
 
 export function formatDateTime(iso: string): string {

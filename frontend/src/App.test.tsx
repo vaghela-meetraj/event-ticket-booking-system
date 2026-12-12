@@ -24,8 +24,8 @@ describe('App routing & Landing page', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: /create account/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: /^create account$/i })).toHaveAttribute(
       'href',
       '/register',
     );

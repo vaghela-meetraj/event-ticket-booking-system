@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi } from '../../api/auth.api';
@@ -164,7 +164,9 @@ describe('AuthContext', () => {
     await user.click(screen.getByText('do-login'));
     expect(screen.getByTestId('user-email')).toHaveTextContent('a@b.com');
 
-    await expect(apiRequest('/api/events')).rejects.toMatchObject({ status: 401 });
+    await act(async () => {
+      await expect(apiRequest('/api/events')).rejects.toMatchObject({ status: 401 });
+    });
 
     await waitFor(() => {
       expect(screen.getByTestId('user-email')).toHaveTextContent('anonymous');

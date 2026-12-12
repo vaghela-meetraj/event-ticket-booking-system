@@ -21,11 +21,14 @@ export interface CreateEventPayload {
   seatsAvailable: number;
 }
 
-export type UpdateEventPayload = Partial<CreateEventPayload>;
+export type UpdateEventPayload = Partial<Omit<CreateEventPayload, 'seatsAvailable'>> & {
+  totalCapacity?: number;
+};
 
 export const eventsApi = {
-  listUpcoming(): Promise<{ events: EventDto[] }> {
-    return apiRequest<{ events: EventDto[] }>('/api/events');
+  listUpcoming(options?: { includePast?: boolean }): Promise<{ events: EventDto[] }> {
+    const query = options?.includePast ? '?includePast=true' : '';
+    return apiRequest<{ events: EventDto[] }>(`/api/events${query}`);
   },
 
   search(filters: EventSearchFilters): Promise<{ events: EventDto[] }> {

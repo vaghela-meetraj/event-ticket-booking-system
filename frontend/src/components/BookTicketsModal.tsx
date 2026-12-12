@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { bookingsApi } from '../api/bookings.api';
 import { getErrorMessage } from '../api/client';
 import type { BookingDto, EventDto } from '../types/api';
@@ -16,11 +16,15 @@ export function BookTicketsModal({ event, onClose, onBooked }: BookTicketsModalP
   const [ticketsInput, setTicketsInput] = useState('1');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const parsedTickets = Number(ticketsInput);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) {
+      return;
+    }
     setError(null);
 
     if (!Number.isInteger(parsedTickets) || parsedTickets < 1) {
@@ -33,6 +37,7 @@ export function BookTicketsModal({ event, onClose, onBooked }: BookTicketsModalP
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const { booking } = await bookingsApi.bookTickets(event.id, parsedTickets);
@@ -40,6 +45,7 @@ export function BookTicketsModal({ event, onClose, onBooked }: BookTicketsModalP
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to complete booking. Please try again.'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

@@ -16,6 +16,8 @@ build/
 coverage/
 backend/coverage/
 frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
 
 # Logs & OS files
 *.log

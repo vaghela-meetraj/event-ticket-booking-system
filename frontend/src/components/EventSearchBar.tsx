@@ -7,6 +7,7 @@ interface EventSearchBarProps {
   onSearch: (filters: EventSearchFilters) => void;
   onReset: () => void;
   isSearching: boolean;
+  availableCategories?: string[];
 }
 
 const INITIAL_FILTERS: EventSearchFilters = {
@@ -22,7 +23,12 @@ const INITIAL_FILTERS: EventSearchFilters = {
 const INPUT_CLASS =
   'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 
-export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBarProps) {
+export function EventSearchBar({
+  onSearch,
+  onReset,
+  isSearching,
+  availableCategories = [...EVENT_CATEGORIES],
+}: EventSearchBarProps) {
   const [filters, setFilters] = useState<EventSearchFilters>(INITIAL_FILTERS);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -109,7 +115,7 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
             className={INPUT_CLASS}
           >
             <option value="">All Categories</option>
-            {EVENT_CATEGORIES.map((cat) => (
+            {availableCategories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat.charAt(0).toUpperCase() + cat.slice(1)}
               </option>

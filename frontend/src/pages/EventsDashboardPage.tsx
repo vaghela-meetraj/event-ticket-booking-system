@@ -7,9 +7,13 @@ import { BookTicketsModal } from '../components/BookTicketsModal';
 import { EventCard } from '../components/EventCard';
 import { EventSearchBar } from '../components/EventSearchBar';
 import type { BookingDto, EventDto } from '../types/api';
+import { getAvailableCategories } from '../utils/formatters';
 
 export function EventsDashboardPage() {
   const [events, setEvents] = useState<EventDto[]>([]);
+  const [availableCategories, setAvailableCategories] = useState<string[]>(() =>
+    getAvailableCategories([]),
+  );
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +26,7 @@ export function EventsDashboardPage() {
     try {
       const res = await eventsApi.listUpcoming();
       setEvents(res.events);
+      setAvailableCategories(getAvailableCategories(res.events));
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to load upcoming events.'));
     } finally {
@@ -79,6 +84,7 @@ export function EventsDashboardPage() {
           void loadUpcoming();
         }}
         isSearching={searching}
+        availableCategories={availableCategories}
       />
 
       {successMessage && (

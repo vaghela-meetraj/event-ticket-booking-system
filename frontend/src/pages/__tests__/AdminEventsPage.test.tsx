@@ -330,7 +330,7 @@ describe('AdminEventsPage', () => {
       expect(screen.getByText('Archive Gala')).toBeInTheDocument();
     });
     expect(eventsApi.listUpcoming).toHaveBeenLastCalledWith({ includePast: true });
-    expect(within(screen.getByTestId('admin-event-row-evt-past')).getByText(/past/i)).toBeInTheDocument();
+    expect(within(screen.getByTestId('admin-event-row-evt-past')).getByText(/^past$/i)).toBeInTheDocument();
 
     await user.click(toggle);
     await waitFor(() => {

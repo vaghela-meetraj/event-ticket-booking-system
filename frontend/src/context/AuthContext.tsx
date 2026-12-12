@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from 'react';
 import { authApi, type LoginPayload, type RegisterPayload } from '../api/auth.api';
-import { clearStoredToken, getStoredToken, setStoredToken } from '../api/client';
+import {
+  clearStoredToken,
+  getStoredToken,
+  setStoredToken,
+  setUnauthorizedHandler,
+} from '../api/client';
 import type { UserDto } from '../types/api';
 
 interface AuthContextValue {
@@ -57,6 +62,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      clearStoredToken();
+      setToken(null);
+      setUser(null);
+    });
+    return () => {
+      setUnauthorizedHandler(null);
     };
   }, []);
 

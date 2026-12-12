@@ -47,4 +47,20 @@ describe('Admin Events API client methods', () => {
     expect((fetchMock.mock.calls[3][1] as RequestInit).method).toBe('POST');
     expect((fetchMock.mock.calls[3][1] as RequestInit).body).toBe(JSON.stringify({ seats: 50 }));
   });
+
+  it('supports optional includePast query parameter on listUpcoming for admins', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      new Response(JSON.stringify({ events: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await eventsApi.listUpcoming();
+    await eventsApi.listUpcoming({ includePast: true });
+
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/events$/);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/events\?includePast=true$/);
+  });
 });

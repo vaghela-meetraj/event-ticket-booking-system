@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi } from '../../api/auth.api';
-import { getStoredToken, setStoredToken } from '../../api/client';
+import { apiRequest, getStoredToken, setStoredToken } from '../../api/client';
 import { AuthProvider, useAuth } from '../AuthContext';
 
 vi.mock('../../api/auth.api', () => ({
@@ -129,6 +129,46 @@ describe('AuthContext', () => {
 
     await user.click(screen.getByText('do-logout'));
     expect(screen.getByTestId('user-email')).toHaveTextContent('anonymous');
+    expect(getStoredToken()).toBeNull();
+  });
+
+  it('clears token and logs user out automatically when a protected API call returns 401 mid-session', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authApi.login).mockResolvedValue({
+      user: {
+        id: 'u1',
+        name: 'Alice',
+        email: 'a@b.com',
+        role: 'USER',
+        createdAt: '2026-12-12T00:00:00Z',
+      },
+      token: 'tok-live',
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: 'Token expired', code: 'UNAUTHORIZED' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+
+    await user.click(screen.getByText('do-login'));
+    expect(screen.getByTestId('user-email')).toHaveTextContent('a@b.com');
+
+    await expect(apiRequest('/api/events')).rejects.toMatchObject({ status: 401 });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('anonymous');
+    });
     expect(getStoredToken()).toBeNull();
   });
 });

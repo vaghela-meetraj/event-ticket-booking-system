@@ -51,7 +51,7 @@ describe('EventsDashboardPage', () => {
     vi.clearAllMocks();
   });
 
-  it('loads and renders upcoming events with details and Free label for $0 events', async () => {
+  it('loads and renders upcoming events with details and Free label for ₹0 events', async () => {
     vi.mocked(eventsApi.listUpcoming).mockResolvedValue({
       events: [
         makeEvent({ id: 'e1', eventCode: 'EVT-01', name: 'Jazz Gala', ticketPrice: 49.5, seatsAvailable: 8 }),
@@ -67,7 +67,7 @@ describe('EventsDashboardPage', () => {
     });
 
     expect(screen.getByText('EVT-01')).toBeInTheDocument();
-    expect(screen.getByText('$49.50')).toBeInTheDocument();
+    expect(screen.getByText('₹49.50')).toBeInTheDocument();
     expect(screen.getByText('Open Meetup')).toBeInTheDocument();
     expect(screen.getByText('Free')).toBeInTheDocument();
   });
@@ -186,7 +186,7 @@ describe('EventsDashboardPage', () => {
 
     const dialog = screen.getByRole('dialog');
     const qtyInput = within(dialog).getByLabelText(/number of tickets/i) as HTMLInputElement;
-    expect(within(dialog).getAllByText('$19.99')).toHaveLength(2);
+    expect(within(dialog).getAllByText('₹19.99')).toHaveLength(2);
 
     // Over-capacity validation
     await user.clear(qtyInput);
@@ -195,10 +195,10 @@ describe('EventsDashboardPage', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/cannot exceed 5/i);
     expect(bookingsApi.bookTickets).not.toHaveBeenCalled();
 
-    // Valid quantity 3 -> live total $59.97
+    // Valid quantity 3 -> live total ₹59.97
     await user.clear(qtyInput);
     await user.type(qtyInput, '3');
-    expect(within(dialog).getByText('$59.97')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹59.97')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }));
 
@@ -232,5 +232,63 @@ describe('EventsDashboardPage', () => {
       expect(within(dialog).getByRole('alert')).toHaveTextContent('Not enough seats available');
     });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('populates custom event categories from loaded events in search filter dropdown', async () => {
+    vi.mocked(eventsApi.listUpcoming).mockResolvedValue({
+      events: [makeEvent({ id: 'e-custom', name: 'Pottery Workshop', category: 'workshop' })],
+    });
+
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('Pottery Workshop')).toBeInTheDocument();
+    });
+
+    const categorySelect = screen.getByLabelText(/category/i);
+    expect(within(categorySelect).getByRole('option', { name: /workshop/i })).toBeInTheDocument();
+  });
+
+  it('prevents duplicate booking submissions when Confirm Booking is double-clicked', async () => {
+    const user = userEvent.setup();
+    let resolveBooking: ((value: { booking: never }) => void) | undefined;
+    vi.mocked(eventsApi.listUpcoming).mockResolvedValue({
+      events: [makeEvent({ id: 'e-dbl', seatsAvailable: 5 })],
+    });
+    vi.mocked(bookingsApi.bookTickets).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveBooking = resolve as typeof resolveBooking;
+        }),
+    );
+
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('Indie Lights Live')).toBeInTheDocument();
+    });
+
+    await user.click(
+      within(screen.getByTestId('event-card-e-dbl')).getByRole('button', { name: /book/i }),
+    );
+    const dialog = screen.getByRole('dialog');
+    const confirmBtn = within(dialog).getByRole('button', { name: /confirm booking/i });
+
+    await user.dblClick(confirmBtn);
+    expect(bookingsApi.bookTickets).toHaveBeenCalledTimes(1);
+
+    resolveBooking?.({
+      booking: {
+        id: 'b-dbl',
+        userId: 'u1',
+        eventId: 'e-dbl',
+        tickets: 1,
+        totalPrice: 19.99,
+        bookedAt: new Date().toISOString(),
+        status: 'confirmed',
+        event: makeEvent({ id: 'e-dbl', seatsAvailable: 4 }),
+      } as never,
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

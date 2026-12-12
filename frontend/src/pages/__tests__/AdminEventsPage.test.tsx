@@ -115,12 +115,18 @@ describe('AdminEventsPage', () => {
     expect(screen.getByTestId('admin-event-row-evt-new')).toHaveTextContent('Jazz Live');
   });
 
-  it('edits an existing event with pre-filled values and updates row in place', async () => {
+  it('edits an existing event with totalCapacity, blocks capacity below confirmed bookings, and omits seatsAvailable', async () => {
     const user = userEvent.setup();
-    const existing = makeEvent({ id: 'evt-edit', name: 'Old Title', ticketPrice: 50 });
+    const existing = makeEvent({
+      id: 'evt-edit',
+      name: 'Old Title',
+      ticketPrice: 50,
+      seatsAvailable: 10,
+      confirmedBooked: 5,
+    });
     vi.mocked(eventsApi.listUpcoming).mockResolvedValue({ events: [existing] });
     vi.mocked(eventsApi.update).mockResolvedValue({
-      event: { ...existing, name: 'New Title', ticketPrice: 65 },
+      event: { ...existing, name: 'New Title', ticketPrice: 65, seatsAvailable: 55 },
     });
 
     renderAdminPage();
@@ -130,6 +136,19 @@ describe('AdminEventsPage', () => {
 
     await user.click(within(screen.getByTestId('admin-event-row-evt-edit')).getByRole('button', { name: /edit/i }));
     const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText(/ticket price \(₹\)/i)).toBeInTheDocument();
+    const capacityInput = within(dialog).getByLabelText(/total capacity/i) as HTMLInputElement;
+    expect(capacityInput.value).toBe('15');
+
+    // Setting totalCapacity to 0 when 5 confirmed bookings exist must show exact minimum error
+    await user.clear(capacityInput);
+    await user.type(capacityInput, '0');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      /cannot reduce total capacity to 0 because 5 ticket\(s\) are already booked\. minimum capacity you can reduce to is 5\./i,
+    );
+    expect(eventsApi.update).not.toHaveBeenCalled();
+
     const nameInput = within(dialog).getByLabelText(/event name/i) as HTMLInputElement;
     expect(nameInput.value).toBe('Old Title');
 
@@ -138,6 +157,8 @@ describe('AdminEventsPage', () => {
     const priceInput = within(dialog).getByLabelText(/ticket price/i);
     await user.clear(priceInput);
     await user.type(priceInput, '65');
+    await user.clear(capacityInput);
+    await user.type(capacityInput, '60');
 
     await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
 
@@ -146,8 +167,9 @@ describe('AdminEventsPage', () => {
     });
     expect(eventsApi.update).toHaveBeenCalledWith(
       'evt-edit',
-      expect.objectContaining({ name: 'New Title', ticketPrice: 65 }),
+      expect.objectContaining({ name: 'New Title', ticketPrice: 65, totalCapacity: 60 }),
     );
+    expect(vi.mocked(eventsApi.update).mock.calls[0][1]).not.toHaveProperty('seatsAvailable');
     expect(screen.getByTestId('admin-event-row-evt-edit')).toHaveTextContent('New Title');
   });
 
@@ -228,5 +250,91 @@ describe('AdminEventsPage', () => {
       );
     });
     expect(screen.getByTestId('admin-event-row-evt-del-booked')).toBeInTheDocument();
+  });
+
+  it('allows creating an event with a custom category and preserves custom categories on edit', async () => {
+    const user = userEvent.setup();
+    vi.mocked(eventsApi.listUpcoming).mockResolvedValue({ events: [] });
+    const createdCustom = makeEvent({
+      id: 'evt-wk',
+      eventCode: 'EVT-WK',
+      name: 'Ceramic Craft',
+      category: 'workshop',
+    });
+    vi.mocked(eventsApi.create).mockResolvedValue({ event: createdCustom });
+
+    renderAdminPage();
+    await waitFor(() => {
+      expect(screen.getByText(/no upcoming events to manage/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+    const dialog = screen.getByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText(/event code/i), 'EVT-WK');
+    await user.type(within(dialog).getByLabelText(/event name/i), 'Ceramic Craft');
+    await user.type(within(dialog).getByLabelText(/venue/i), 'Studio A');
+    await user.selectOptions(within(dialog).getByLabelText(/^category$/i), '__custom__');
+
+    const customCatInput = within(dialog).getByLabelText(/custom category/i);
+    // Empty custom category validation
+    await user.click(within(dialog).getByRole('button', { name: /save event/i }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/category/i);
+    expect(eventsApi.create).not.toHaveBeenCalled();
+
+    await user.type(customCatInput, '  Workshop  ');
+    await user.click(within(dialog).getByRole('button', { name: /save event/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(eventsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'workshop' }),
+    );
+
+    // Edit preserves custom category in dropdown
+    await user.click(
+      within(screen.getByTestId('admin-event-row-evt-wk')).getByRole('button', { name: /edit/i }),
+    );
+    const editDialog = screen.getByRole('dialog');
+    expect((within(editDialog).getByLabelText(/^category$/i) as HTMLSelectElement).value).toBe(
+      'workshop',
+    );
+  });
+
+  it('toggles Show past events to load and badge historical events via includePast=true', async () => {
+    const user = userEvent.setup();
+    const upcomingEvt = makeEvent({ id: 'evt-up', name: 'Future Show' });
+    const pastEvt = makeEvent({
+      id: 'evt-past',
+      eventCode: 'EVT-PAST',
+      name: 'Archive Gala',
+      dateTime: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+
+    vi.mocked(eventsApi.listUpcoming)
+      .mockResolvedValueOnce({ events: [upcomingEvt] })
+      .mockResolvedValueOnce({ events: [pastEvt, upcomingEvt] })
+      .mockResolvedValueOnce({ events: [upcomingEvt] });
+
+    renderAdminPage();
+    await waitFor(() => {
+      expect(screen.getByText('Future Show')).toBeInTheDocument();
+    });
+
+    const toggle = screen.getByLabelText(/show past events/i) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(screen.getByText('Archive Gala')).toBeInTheDocument();
+    });
+    expect(eventsApi.listUpcoming).toHaveBeenLastCalledWith({ includePast: true });
+    expect(within(screen.getByTestId('admin-event-row-evt-past')).getByText(/past/i)).toBeInTheDocument();
+
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(screen.queryByText('Archive Gala')).not.toBeInTheDocument();
+    });
   });
 });

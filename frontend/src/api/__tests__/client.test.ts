@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi } from '../auth.api';
+import * as clientModule from '../client';
 import {
   ApiClientError,
   apiRequest,
@@ -101,5 +102,35 @@ describe('API Client & Auth API', () => {
     expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/auth\/login$/);
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe('POST');
     expect(fetchMock.mock.calls[2][0]).toMatch(/\/api\/auth\/me$/);
+  });
+
+  it('invokes unauthorized handler on protected 401 responses, but skips it on login/register 401', async () => {
+    const onUnauthorized = vi.fn();
+    const setUnauthorizedHandler = (
+      clientModule as unknown as { setUnauthorizedHandler: (fn: (() => void) | null) => void }
+    ).setUnauthorizedHandler;
+    expect(typeof setUnauthorizedHandler).toBe('function');
+    setUnauthorizedHandler(onUnauthorized);
+
+    setStoredToken('expired-jwt');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: 'Unauthorized', code: 'UNAUTHORIZED' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
+    await expect(apiRequest('/api/auth/login', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    await expect(apiRequest('/api/events')).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+
+    setUnauthorizedHandler(null);
   });
 });

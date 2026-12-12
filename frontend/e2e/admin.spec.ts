@@ -28,7 +28,7 @@ test.describe('Admin Events Management E2E', () => {
     await createDialog.getByRole('button', { name: /save event/i }).click();
     await expect(createDialog).not.toBeVisible();
 
-    const createdRow = page.locator('div[data-testid^="admin-event-row-"]', {
+    const createdRow = page.getByTestId(/^admin-event-row-/).filter({
       hasText: 'Ceramic Craft Studio',
     });
     await expect(createdRow).toBeVisible();
@@ -50,7 +50,7 @@ test.describe('Admin Events Management E2E', () => {
     await editDialog.getByRole('button', { name: /save changes/i }).click();
     await expect(editDialog).not.toBeVisible();
 
-    const editedRow = page.locator('div[data-testid^="admin-event-row-"]', {
+    const editedRow = page.getByTestId(/^admin-event-row-/).filter({
       hasText: 'Ceramic Craft Deluxe',
     });
     await expect(editedRow).toContainText('40');

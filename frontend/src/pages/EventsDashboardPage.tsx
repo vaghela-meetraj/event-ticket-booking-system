@@ -68,14 +68,7 @@ export function EventsDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Upcoming Events</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Browse live concerts, conferences, sports matches, and theatre performances.
-          </p>
-        </div>
-      </div>
+      <h1 className="workspace-title">Upcoming Events</h1>
 
       <EventSearchBar
         onSearch={(filters) => void handleSearch(filters)}
@@ -129,7 +122,7 @@ export function EventsDashboardPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {events.map((evt) => (
             <EventCard key={evt.id} event={evt} onBookClick={setSelectedEvent} />
           ))}

@@ -45,12 +45,7 @@ export function MyBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">My Bookings</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Review your ticket reservations and cancel eligible upcoming bookings.
-        </p>
-      </div>
+      <h1 className="workspace-title">My Bookings</h1>
 
       {error && <AlertBanner variant="error">{error}</AlertBanner>}
 
@@ -62,8 +57,8 @@ export function MyBookingsPage() {
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <p className="text-base font-medium text-slate-700">You have no bookings yet.</p>
           <Link
-            to="/"
-            className="mt-4 inline-flex items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            to="/events"
+            className="button-primary mt-4"
           >
             Browse Events
           </Link>
@@ -78,9 +73,9 @@ export function MyBookingsPage() {
               <article
                 key={booking.id}
                 data-testid={`booking-card-${booking.id}`}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center"
+                className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 md:flex-row md:items-center md:p-5"
               >
-                <div className="space-y-2">
+                <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
@@ -123,10 +118,10 @@ export function MyBookingsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0 sm:flex-col sm:items-end">
-                  <div className="text-right">
-                    <span className="block text-xs text-slate-500">Total Paid</span>
-                    <span className="text-lg font-bold text-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3 md:flex-col md:items-end md:border-0 md:pt-0">
+                  <div className="md:text-right">
+                    <span className="block text-sm text-neutral-600">Booking total</span>
+                    <span className="text-xl font-bold text-neutral-900">
                       {formatPrice(booking.totalPrice)}
                     </span>
                   </div>
@@ -136,7 +131,7 @@ export function MyBookingsPage() {
                       type="button"
                       disabled={cancellingId === booking.id}
                       onClick={() => void handleCancel(booking.id)}
-                      className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 cursor-pointer"
+                      className="button-quiet"
                     >
                       {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
                     </button>

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError } from '../api/client';
 import { AuthFormShell } from '../components/AuthFormShell';
 import { PasswordField } from '../components/PasswordField';
 import { useAuth } from '../context/AuthContext';
+import { getAuthDestination, type AuthRouteState } from '../utils/auth-navigation';
 import {
   validateEmailField,
   validateNameField,
@@ -13,6 +14,8 @@ import {
 export function RegisterPage() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const destination = getAuthDestination(location.state as AuthRouteState | null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -21,7 +24,7 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -44,7 +47,7 @@ export function RegisterPage() {
         email: email.trim(),
         password,
       });
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -57,19 +60,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthFormShell
-      title="Create your account"
-      subtitle="Book seats for concerts, conferences, sports, and theatre events."
-      error={error}
-      footer={
-        <>
-          Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
-            Sign in
-          </Link>
-        </>
-      }
-    >
+    <AuthFormShell title="Create your account" error={error}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="register-name" className="block text-sm font-medium text-slate-700">
@@ -79,10 +70,11 @@ export function RegisterPage() {
             id="register-name"
             type="text"
             autoComplete="name"
+            data-initial-focus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Alice Johnson"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="field-control mt-1.5"
           />
         </div>
 
@@ -97,7 +89,7 @@ export function RegisterPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="field-control mt-1.5"
           />
         </div>
 
@@ -112,9 +104,9 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+          className="button-primary mt-2 w-full"
         >
-          {submitting ? 'Creating account...' : 'Create Account'}
+          {submitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
     </AuthFormShell>

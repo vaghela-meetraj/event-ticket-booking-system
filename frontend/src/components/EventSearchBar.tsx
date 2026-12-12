@@ -1,4 +1,3 @@
-import { RotateCcw, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { EventSearchFilters } from '../api/events.api';
 import { EVENT_CATEGORIES, formatCategoryLabel } from '../utils/formatters';
@@ -20,8 +19,7 @@ const INITIAL_FILTERS: EventSearchFilters = {
   maxPrice: '',
 };
 
-const INPUT_CLASS =
-  'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
+const INPUT_CLASS = 'field-control mt-1';
 
 export function EventSearchBar({
   onSearch,
@@ -64,7 +62,7 @@ export function EventSearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+      className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5"
     >
       {validationError && (
         <div
@@ -75,10 +73,10 @@ export function EventSearchBar({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor="search-name" className="block text-xs font-medium text-slate-600">
-            Search Name
+            Event name
           </label>
           <input
             id="search-name"
@@ -123,7 +121,34 @@ export function EventSearchBar({
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+      </div>
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="grid w-full grid-cols-2 gap-3 sm:flex-1 sm:grid-cols-4">
+          <div className="min-w-0">
+            <label htmlFor="search-start-date" className="block text-xs font-medium text-slate-600">
+              Start Date
+            </label>
+            <input
+              id="search-start-date"
+              type="date"
+              value={filters.startDate ?? ''}
+              onChange={(e) => updateField('startDate', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="search-end-date" className="block text-xs font-medium text-slate-600">
+              End Date
+            </label>
+            <input
+              id="search-end-date"
+              type="date"
+              value={filters.endDate ?? ''}
+              onChange={(e) => updateField('endDate', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
           <div>
             <label htmlFor="search-min-price" className="block text-xs font-medium text-slate-600">
               Min Price
@@ -155,51 +180,19 @@ export function EventSearchBar({
             />
           </div>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="search-start-date" className="block text-xs font-medium text-slate-600">
-              Start Date
-            </label>
-            <input
-              id="search-start-date"
-              type="date"
-              value={filters.startDate ?? ''}
-              onChange={(e) => updateField('startDate', e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="search-end-date" className="block text-xs font-medium text-slate-600">
-              End Date
-            </label>
-            <input
-              id="search-end-date"
-              type="date"
-              value={filters.endDate ?? ''}
-              onChange={(e) => updateField('endDate', e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="button-secondary"
           >
-            <RotateCcw className="h-4 w-4" />
             Reset
           </button>
           <button
             type="submit"
             disabled={isSearching}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+            className="button-primary"
           >
-            <Search className="h-4 w-4" />
             {isSearching ? 'Searching...' : 'Search'}
           </button>
         </div>

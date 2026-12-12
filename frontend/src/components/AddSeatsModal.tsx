@@ -45,7 +45,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
       title="Add Seats"
       subtitle={
         <>
-          <p className="mt-1 text-sm font-medium text-indigo-700">{event.name}</p>
+          <p className="mt-1 text-sm font-semibold text-neutral-900">{event.name}</p>
           <p className="text-xs text-slate-500">
             Currently available: {event.seatsAvailable} seats
           </p>
@@ -66,7 +66,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
               key={preset}
               type="button"
               onClick={() => setSeatsInput(String(preset))}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="button-secondary"
             >
               +{preset}
             </button>
@@ -84,22 +84,22 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
             step="1"
             value={seatsInput}
             onChange={(e) => setSeatsInput(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className="field-control mt-1.5"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="button-secondary"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+            className="button-primary"
           >
             {submitting ? 'Adding...' : 'Confirm Add Seats'}
           </button>

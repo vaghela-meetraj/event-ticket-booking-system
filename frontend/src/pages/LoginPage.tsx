@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiClientError } from '../api/client';
 import { AuthFormShell } from '../components/AuthFormShell';
 import { PasswordField } from '../components/PasswordField';
 import { useAuth } from '../context/AuthContext';
 import { validateEmailField, validatePasswordField } from '../utils/auth-validation';
+import { getAuthDestination, type AuthRouteState } from '../utils/auth-navigation';
 
 export function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const destination = getAuthDestination(location.state as AuthRouteState | null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,7 +19,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -33,7 +36,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(
         err instanceof ApiClientError ? err.message : 'Unable to sign in. Please try again.',
@@ -44,19 +47,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthFormShell
-      title="Welcome back"
-      subtitle="Sign in to browse upcoming events and manage your bookings."
-      error={error}
-      footer={
-        <>
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">
-            Create an account
-          </Link>
-        </>
-      }
-    >
+    <AuthFormShell title="Welcome back" error={error}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
@@ -66,10 +57,11 @@ export function LoginPage() {
             id="login-email"
             type="email"
             autoComplete="email"
+            data-initial-focus
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="field-control mt-1.5"
           />
         </div>
 
@@ -84,9 +76,9 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+          className="button-primary mt-2 w-full"
         >
-          {submitting ? 'Signing in...' : 'Sign In'}
+          {submitting ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
     </AuthFormShell>

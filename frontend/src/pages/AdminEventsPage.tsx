@@ -1,4 +1,4 @@
-import { Pencil, Plus, PlusCircle, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
@@ -10,7 +10,6 @@ import {
   formatDateTime,
   formatPrice,
   getAvailableCategories,
-  getCategoryBadgeClass,
   isPastEvent,
 } from '../utils/formatters';
 
@@ -101,9 +100,9 @@ export function AdminEventsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Manage Events</h1>
+          <h1 className="workspace-title">Manage Events</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Create upcoming events, update details, add capacity, or remove events.
+            Create events, update details, and manage seat availability.
           </p>
         </div>
 
@@ -113,14 +112,14 @@ export function AdminEventsPage() {
               type="checkbox"
               checked={includePast}
               onChange={(e) => setIncludePast(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="h-4 w-4 accent-neutral-900"
             />
             Show past events
           </label>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 cursor-pointer"
+            className="button-primary"
           >
             <Plus className="h-4 w-4" />
             Create Event
@@ -159,98 +158,93 @@ export function AdminEventsPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {events.map((evt) => (
-            <div
-              key={evt.id}
-              data-testid={`admin-event-row-${evt.id}`}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:flex-row lg:items-center"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${getCategoryBadgeClass(evt.category)}`}
-                  >
-                    {evt.category}
-                  </span>
-                  <span className="font-mono text-xs text-slate-500">{evt.eventCode}</span>
-                  {isPastEvent(evt.dateTime) && (
-                    <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                      Past
+        <table className="admin-events-table" aria-label="Events to manage">
+          <thead>
+            <tr>
+              <th scope="col">Event</th>
+              <th scope="col">Date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Price</th>
+              <th scope="col">Seats left</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {events.map((evt) => {
+              const isPast = isPastEvent(evt.dateTime);
+              const isUpcoming = !isPast && evt.seatsAvailable > 0;
+
+              return (
+                <tr key={evt.id} data-testid={`admin-event-row-${evt.id}`}>
+                  <td className="admin-event-name">
+                    <h2 className="text-lg font-bold">{evt.name}</h2>
+                    <span className="text-sm text-neutral-600">
+                      <span className="capitalize">{evt.category}</span> · {evt.venue}
                     </span>
-                  )}
-                </div>
-                <h2 className="text-lg font-bold text-slate-900">{evt.name}</h2>
-                <p className="text-sm text-slate-600">
-                  {evt.venue} • {formatDateTime(evt.dateTime)}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-3 lg:border-t-0 lg:pt-0">
-                <div className="flex items-center gap-6 text-sm">
-                  <div>
-                    <span className="block text-xs text-slate-500">Price</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatPrice(evt.ticketPrice)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-xs text-slate-500">Seats</span>
-                    <span className="font-semibold text-slate-900">{evt.seatsAvailable}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSeatsEvent(evt)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <PlusCircle className="h-3.5 w-3.5" />
-                    Add Seats
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(evt)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </button>
-
-                  {confirmDeleteId === evt.id ? (
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={deletingId === evt.id}
-                        onClick={() => void handleDelete(evt.id)}
-                        className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
-                      >
-                        {deletingId === evt.id ? 'Deleting...' : 'Confirm Delete'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(evt.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    <span className="block break-all text-xs text-neutral-500">{evt.eventCode}</span>
+                  </td>
+                  <td data-label="Date">{formatDateTime(evt.dateTime)}</td>
+                  <td data-label="Status">
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        isUpcoming ? 'bg-emerald-50 text-emerald-800' : 'bg-neutral-100 text-neutral-700'
+                      }`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                      {isPast ? 'Past' : isUpcoming ? 'Upcoming' : 'Sold out'}
+                    </span>
+                  </td>
+                  <td data-label="Price">{formatPrice(evt.ticketPrice)}</td>
+                  <td data-label="Seats left">{evt.seatsAvailable}</td>
+                  <td className="admin-event-actions">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSeatsEvent(evt)}
+                        className="button-secondary"
+                      >
+                        Add Seats
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(evt)}
+                        className="button-secondary"
+                      >
+                        Edit
+                      </button>
+                      {confirmDeleteId === evt.id ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={deletingId === evt.id}
+                            onClick={() => void handleDelete(evt.id)}
+                            className="button-danger"
+                          >
+                            {deletingId === evt.id ? 'Deleting...' : 'Confirm Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="button-secondary"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(evt.id)}
+                          className="button-danger"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
 
       {formModalOpen && (

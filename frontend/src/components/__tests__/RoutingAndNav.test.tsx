@@ -113,13 +113,17 @@ describe('ProtectedRoute, AdminRoute & Layout', () => {
     const logoutFn = vi.fn();
     mockUseAuth.mockReturnValue({ user: regularUser, isLoading: false, logout: logoutFn });
 
-    const { rerender } = render(
+    const layout = () => (
       <MemoryRouter initialEntries={['/events']}>
-        <Layout>
-          <div>Page Content</div>
-        </Layout>
-      </MemoryRouter>,
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<></>} />
+            <Route path="events" element={<div>Page Content</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
     );
+    const { rerender } = render(layout());
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: /events/i })).toHaveAttribute('aria-current', 'page');
@@ -127,16 +131,10 @@ describe('ProtectedRoute, AdminRoute & Layout', () => {
     expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
 
     mockUseAuth.mockReturnValue({ user: adminUser, isLoading: false, logout: logoutFn });
-    rerender(
-      <MemoryRouter>
-        <Layout>
-          <div>Page Content</div>
-        </Layout>
-      </MemoryRouter>,
-    );
+    rerender(layout());
 
     expect(screen.getByRole('link', { name: /admin/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /logout/i }));
+    await user.click(screen.getByRole('button', { name: /log\s*out/i }));
     expect(logoutFn).toHaveBeenCalledTimes(1);
   });
 });

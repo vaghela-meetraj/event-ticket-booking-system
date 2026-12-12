@@ -29,7 +29,7 @@ function defaultFutureLocalDate(): string {
 }
 
 const FIELD_CLASS =
-  'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
+  'field-control mt-1';
 
 interface ValidatedEventFields {
   eventCode: string;
@@ -331,18 +331,18 @@ export function EventFormModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="button-secondary"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+            className="button-primary"
           >
             {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Event'}
           </button>

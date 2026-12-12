@@ -17,8 +17,12 @@ export class EventController {
     res.status(201).json({ event });
   };
 
-  listUpcoming = async (_req: Request, res: Response): Promise<void> => {
-    const events = await this.eventService.listUpcomingEvents();
+  listUpcoming = async (req: Request, res: Response): Promise<void> => {
+    const query = (res.locals.validatedQuery ?? {}) as { includePast?: boolean };
+    const events = await this.eventService.listEvents({
+      includePast: query.includePast,
+      callerRole: req.user?.role,
+    });
     res.status(200).json({ events });
   };
 

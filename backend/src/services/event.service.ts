@@ -1,10 +1,16 @@
-import { BadRequestError, ConflictError, NotFoundError } from '../errors/app-error';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../errors/app-error';
 import type {
   CreateEventRecordInput,
   EventRecord,
   IEventRepository,
   UpdateEventRecordInput,
 } from '../repositories/event.repository';
+import type { UserRole } from '../utils/jwt';
 
 export type CreateEventInput = CreateEventRecordInput;
 export type UpdateEventInput = UpdateEventRecordInput;
@@ -65,6 +71,17 @@ export class EventService {
     return this.eventRepository.findUpcoming(new Date());
   }
 
+  async listEvents(options: { includePast?: boolean; callerRole?: UserRole } = {}): Promise<EventDto[]> {
+    if (options.includePast) {
+      if (options.callerRole !== 'ADMIN') {
+        throw new ForbiddenError('Only admins can view past events');
+      }
+      return this.eventRepository.findAll();
+    }
+
+    return this.eventRepository.findUpcoming(new Date());
+  }
+
   async searchEvents(input: SearchEventsInput): Promise<EventDto[]> {
     if (
       input.minPrice !== undefined &&
@@ -121,7 +138,7 @@ export class EventService {
       ...(input.category !== undefined ? { category: normalizeCategory(input.category) } : {}),
       ...(input.dateTime !== undefined ? { dateTime: input.dateTime } : {}),
       ...(input.ticketPrice !== undefined ? { ticketPrice: input.ticketPrice } : {}),
-      ...(input.seatsAvailable !== undefined ? { seatsAvailable: input.seatsAvailable } : {}),
+      ...(input.totalCapacity !== undefined ? { totalCapacity: input.totalCapacity } : {}),
     };
 
     const updated = await this.eventRepository.update(id, updatePayload);

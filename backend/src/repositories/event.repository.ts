@@ -1,6 +1,7 @@
 import { type Prisma, type Event as PrismaEvent, type PrismaClient } from '@prisma/client';
-import { ConflictError, NotFoundError } from '../errors/app-error';
+import { BadRequestError, ConflictError, NotFoundError } from '../errors/app-error';
 import { isPrismaErrorCode } from '../utils/prisma-errors';
+import { MAX_SEATS_CAPACITY } from '../validators/event.validator';
 
 export interface EventRecord {
   id: string;
@@ -11,6 +12,7 @@ export interface EventRecord {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+  confirmedBooked?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,7 +34,7 @@ export interface UpdateEventRecordInput {
   category?: string;
   dateTime?: Date;
   ticketPrice?: number;
-  seatsAvailable?: number;
+  totalCapacity?: number;
 }
 
 export interface EventSearchCriteria {
@@ -51,13 +53,21 @@ export interface IEventRepository {
   findById(id: string): Promise<EventRecord | null>;
   findByEventCode(eventCode: string): Promise<EventRecord | null>;
   findUpcoming(now: Date): Promise<EventRecord[]>;
+  findAll(): Promise<EventRecord[]>;
   search(criteria: EventSearchCriteria): Promise<EventRecord[]>;
   update(id: string, data: UpdateEventRecordInput): Promise<EventRecord | null>;
   delete(id: string): Promise<void>;
   addSeats(id: string, seats: number): Promise<EventRecord | null>;
 }
 
-function toEventRecord(row: PrismaEvent): EventRecord {
+type EventWithConfirmedBookings = PrismaEvent & {
+  bookings?: Array<{ tickets: number }>;
+};
+
+function toEventRecord(row: EventWithConfirmedBookings): EventRecord {
+  const confirmedBooked = row.bookings
+    ? row.bookings.reduce((sum, b) => sum + b.tickets, 0)
+    : 0;
   return {
     id: row.id,
     eventCode: row.eventCode,
@@ -67,13 +77,21 @@ function toEventRecord(row: PrismaEvent): EventRecord {
     dateTime: row.dateTime,
     ticketPrice: Number(row.ticketPrice),
     seatsAvailable: row.seatsAvailable,
+    confirmedBooked,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
+const CONFIRMED_BOOKINGS_INCLUDE = {
+  bookings: {
+    where: { status: 'confirmed' as const },
+    select: { tickets: true },
+  },
+};
+
 /**
- * Prisma-backed repository for Event persistence, search filtering, and atomic seat additions.
+ * Prisma-backed repository for Event persistence, search filtering, and atomic seat updates.
  */
 export class PrismaEventRepository implements IEventRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -91,7 +109,10 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async findById(id: string): Promise<EventRecord | null> {
-    const row = await this.prisma.event.findUnique({ where: { id } });
+    const row = await this.prisma.event.findUnique({
+      where: { id },
+      include: CONFIRMED_BOOKINGS_INCLUDE,
+    });
     return row ? toEventRecord(row) : null;
   }
 
@@ -103,6 +124,15 @@ export class PrismaEventRepository implements IEventRepository {
   async findUpcoming(now: Date): Promise<EventRecord[]> {
     const rows = await this.prisma.event.findMany({
       where: { dateTime: { gt: now } },
+      include: CONFIRMED_BOOKINGS_INCLUDE,
+      orderBy: { dateTime: 'asc' },
+    });
+    return rows.map(toEventRecord);
+  }
+
+  async findAll(): Promise<EventRecord[]> {
+    const rows = await this.prisma.event.findMany({
+      include: CONFIRMED_BOOKINGS_INCLUDE,
       orderBy: { dateTime: 'asc' },
     });
     return rows.map(toEventRecord);
@@ -135,18 +165,54 @@ export class PrismaEventRepository implements IEventRepository {
 
     const rows = await this.prisma.event.findMany({
       where,
+      include: CONFIRMED_BOOKINGS_INCLUDE,
       orderBy: { dateTime: 'asc' },
     });
     return rows.map(toEventRecord);
   }
 
   async update(id: string, data: UpdateEventRecordInput): Promise<EventRecord | null> {
+    const { totalCapacity, ...metadata } = data;
+
     try {
-      const updated = await this.prisma.event.update({
-        where: { id },
-        data,
+      if (totalCapacity === undefined) {
+        const updated = await this.prisma.event.update({
+          where: { id },
+          data: metadata,
+          include: CONFIRMED_BOOKINGS_INCLUDE,
+        });
+        return toEventRecord(updated);
+      }
+
+      // Compute confirmed bookings inside a transaction so capacity reductions never drop below sold seats.
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.event.findUnique({ where: { id } });
+        if (!existing) {
+          return null;
+        }
+
+        const agg = await tx.booking.aggregate({
+          where: { eventId: id, status: 'confirmed' },
+          _sum: { tickets: true },
+        });
+        const confirmedBooked = agg._sum.tickets ?? 0;
+
+        if (totalCapacity < confirmedBooked) {
+          throw new ConflictError(
+            `Cannot reduce total capacity to ${totalCapacity} because ${confirmedBooked} ticket(s) are already booked. Minimum capacity you can reduce to is ${confirmedBooked}.`,
+          );
+        }
+
+        const updated = await tx.event.update({
+          where: { id },
+          data: {
+            ...metadata,
+            seatsAvailable: totalCapacity - confirmedBooked,
+          },
+          include: CONFIRMED_BOOKINGS_INCLUDE,
+        });
+        return toEventRecord(updated);
       });
-      return toEventRecord(updated);
     } catch (error) {
       if (isPrismaErrorCode(error, 'P2002')) {
         throw new ConflictError(`Event code '${data.eventCode ?? ''}' already exists`);
@@ -173,17 +239,32 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async addSeats(id: string, seats: number): Promise<EventRecord | null> {
-    try {
-      const updated = await this.prisma.event.update({
-        where: { id },
-        data: { seatsAvailable: { increment: seats } },
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.event.updateMany({
+        where: {
+          id,
+          seatsAvailable: { lte: MAX_SEATS_CAPACITY - seats },
+        },
+        data: {
+          seatsAvailable: { increment: seats },
+        },
       });
-      return toEventRecord(updated);
-    } catch (error) {
-      if (isPrismaErrorCode(error, 'P2025')) {
-        return null;
+
+      if (updated.count === 0) {
+        const existing = await tx.event.findUnique({ where: { id } });
+        if (!existing) {
+          return null;
+        }
+        throw new BadRequestError(
+          `Adding ${seats} seats would exceed the maximum capacity of ${MAX_SEATS_CAPACITY}`,
+        );
       }
-      throw error;
-    }
+
+      const fresh = await tx.event.findUniqueOrThrow({
+        where: { id },
+        include: CONFIRMED_BOOKINGS_INCLUDE,
+      });
+      return toEventRecord(fresh);
+    });
   }
 }

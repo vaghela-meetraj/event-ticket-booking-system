@@ -41,8 +41,8 @@ export function createApp(deps: AppDependencies = {}): Express {
   });
 
   app.use('/api/auth', createAuthRouter(userRepository));
-  app.use('/api/events', createEventRouter(eventRepository, bookingRepository));
-  app.use('/api/bookings', createBookingRouter(bookingRepository, eventRepository));
+  app.use('/api/events', createEventRouter(eventRepository, bookingRepository, userRepository));
+  app.use('/api/bookings', createBookingRouter(bookingRepository, eventRepository, userRepository));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

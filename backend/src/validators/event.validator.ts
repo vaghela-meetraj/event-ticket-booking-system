@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { uuidParamSchema } from './common.validator';
 
+export const MAX_SEATS_CAPACITY = 1_000_000;
+
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const nonEmptyTrimmedString = (label: string, max: number) =>
@@ -39,7 +41,7 @@ const seatsCountSchema = (label: string, min: number) =>
     })
     .int(`${label} must be a whole number`)
     .min(min, `${label} must be at least ${min}`)
-    .max(1_000_000, `${label} exceeds maximum allowed capacity`);
+    .max(MAX_SEATS_CAPACITY, `${label} exceeds maximum allowed capacity`);
 
 const isoDateTimeSchema = z
   .string({
@@ -126,11 +128,18 @@ export const updateEventSchema = z
     category: nonEmptyTrimmedString('category', 50).optional(),
     dateTime: isoDateTimeSchema.optional(),
     ticketPrice: ticketPriceSchema.optional(),
-    seatsAvailable: seatsCountSchema('seatsAvailable', 0).optional(),
+    totalCapacity: seatsCountSchema('totalCapacity', 0).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',
   });
+
+export const listEventsQuerySchema = z.object({
+  includePast: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => val === 'true'),
+});
 
 export const searchEventsQuerySchema = z
   .object({

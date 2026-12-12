@@ -11,6 +11,16 @@ export function getAvailableCategories(events: Array<{ category: string }>): str
   return Array.from(seen);
 }
 
+export function formatCategoryLabel(category: string): string {
+  const trimmed = category.trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
+}
+
+export function isPastEvent(isoDateTime: string): boolean {
+  const ts = new Date(isoDateTime).getTime();
+  return !Number.isNaN(ts) && ts <= Date.now();
+}
+
 export function formatPrice(amount: number): string {
   if (amount === 0) {
     return 'Free';

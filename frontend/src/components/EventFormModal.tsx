@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { getErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
 import type { EventDto } from '../types/api';
-import { getAvailableCategories } from '../utils/formatters';
+import { formatCategoryLabel, getAvailableCategories } from '../utils/formatters';
 import { AlertBanner } from './AlertBanner';
 import { ModalShell } from './ModalShell';
 
@@ -31,6 +31,87 @@ function defaultFutureLocalDate(): string {
 const FIELD_CLASS =
   'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 
+interface ValidatedEventFields {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPrice: number;
+  capacity: number;
+}
+
+function validateEventForm(fields: {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  customCategory: string;
+  dateTimeLocal: string;
+  ticketPrice: string;
+  capacityInput: string;
+  isEditing: boolean;
+  confirmedBooked: number;
+}): { error: string } | { values: ValidatedEventFields } {
+  const trimmedCode = fields.eventCode.trim();
+  if (!trimmedCode || /\s/.test(trimmedCode)) {
+    return { error: 'Event code is required and cannot contain whitespace.' };
+  }
+  if (!fields.name.trim()) {
+    return { error: 'Event name cannot be empty.' };
+  }
+  if (!fields.venue.trim()) {
+    return { error: 'Venue cannot be empty.' };
+  }
+
+  const resolvedCategory =
+    fields.category === CUSTOM_CATEGORY_VALUE
+      ? fields.customCategory.trim().toLowerCase()
+      : fields.category.trim().toLowerCase();
+  if (!resolvedCategory || resolvedCategory.length > 60) {
+    return { error: 'Category must be between 1 and 60 characters.' };
+  }
+
+  const parsedDate = new Date(fields.dateTimeLocal);
+  if (
+    !fields.dateTimeLocal ||
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.getTime() <= Date.now()
+  ) {
+    return { error: 'Event date and time must be in the future.' };
+  }
+
+  const parsedPrice = Number(fields.ticketPrice);
+  if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+    return { error: 'Ticket price must be a non-negative number.' };
+  }
+
+  const parsedCapacity = Number(fields.capacityInput);
+  if (!Number.isInteger(parsedCapacity) || parsedCapacity < 0) {
+    return {
+      error: `${fields.isEditing ? 'Total capacity' : 'Seats available'} must be a whole number of at least 0.`,
+    };
+  }
+
+  if (fields.isEditing && parsedCapacity < fields.confirmedBooked) {
+    return {
+      error: `Cannot reduce total capacity to ${parsedCapacity} because ${fields.confirmedBooked} ticket(s) are already booked. Minimum capacity you can reduce to is ${fields.confirmedBooked}.`,
+    };
+  }
+
+  return {
+    values: {
+      eventCode: trimmedCode.toUpperCase(),
+      name: fields.name.trim(),
+      venue: fields.venue.trim(),
+      category: resolvedCategory,
+      dateTime: parsedDate.toISOString(),
+      ticketPrice: parsedPrice,
+      capacity: parsedCapacity,
+    },
+  };
+}
+
 export function EventFormModal({
   eventToEdit,
   availableCategories = [],
@@ -40,13 +121,10 @@ export function EventFormModal({
   const isEditing = eventToEdit !== null;
   const confirmedBooked = eventToEdit?.confirmedBooked ?? 0;
 
-  const categoryOptions = Array.from(
-    new Set([
-      ...getAvailableCategories([]),
-      ...availableCategories.map((c) => c.trim().toLowerCase()).filter(Boolean),
-      ...(eventToEdit ? [eventToEdit.category.trim().toLowerCase()] : []),
-    ]),
-  );
+  const categoryOptions = getAvailableCategories([
+    ...availableCategories.map((c) => ({ category: c })),
+    ...(eventToEdit ? [{ category: eventToEdit.category }] : []),
+  ]);
 
   const [eventCode, setEventCode] = useState(eventToEdit?.eventCode ?? '');
   const [name, setName] = useState(eventToEdit?.name ?? '');
@@ -71,73 +149,35 @@ export function EventFormModal({
     e.preventDefault();
     setError(null);
 
-    const trimmedCode = eventCode.trim();
-    if (!trimmedCode || /\s/.test(trimmedCode)) {
-      setError('Event code is required and cannot contain whitespace.');
-      return;
-    }
-    if (!name.trim()) {
-      setError('Event name cannot be empty.');
-      return;
-    }
-    if (!venue.trim()) {
-      setError('Venue cannot be empty.');
-      return;
-    }
-
-    const resolvedCategory =
-      category === CUSTOM_CATEGORY_VALUE ? customCategory.trim().toLowerCase() : category.trim().toLowerCase();
-    if (!resolvedCategory || resolvedCategory.length > 60) {
-      setError('Category must be between 1 and 60 characters.');
+    const validated = validateEventForm({
+      eventCode,
+      name,
+      venue,
+      category,
+      customCategory,
+      dateTimeLocal,
+      ticketPrice,
+      capacityInput,
+      isEditing,
+      confirmedBooked,
+    });
+    if ('error' in validated) {
+      setError(validated.error);
       return;
     }
 
-    const parsedDate = new Date(dateTimeLocal);
-    if (!dateTimeLocal || Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {
-      setError('Event date and time must be in the future.');
-      return;
-    }
-
-    const parsedPrice = Number(ticketPrice);
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setError('Ticket price must be a non-negative number.');
-      return;
-    }
-
-    const parsedCapacity = Number(capacityInput);
-    if (!Number.isInteger(parsedCapacity) || parsedCapacity < 0) {
-      setError(
-        `${isEditing ? 'Total capacity' : 'Seats available'} must be a whole number of at least 0.`,
-      );
-      return;
-    }
-
-    if (isEditing && parsedCapacity < confirmedBooked) {
-      setError(
-        `Cannot reduce total capacity to ${parsedCapacity} because ${confirmedBooked} ticket(s) are already booked. Minimum capacity you can reduce to is ${confirmedBooked}.`,
-      );
-      return;
-    }
-
-    const commonPayload = {
-      eventCode: trimmedCode.toUpperCase(),
-      name: name.trim(),
-      venue: venue.trim(),
-      category: resolvedCategory,
-      dateTime: parsedDate.toISOString(),
-      ticketPrice: parsedPrice,
-    };
+    const { capacity, ...commonPayload } = validated.values;
 
     setSubmitting(true);
     try {
       const res = isEditing
         ? await eventsApi.update(eventToEdit.id, {
             ...commonPayload,
-            totalCapacity: parsedCapacity,
+            totalCapacity: capacity,
           })
         : await eventsApi.create({
             ...commonPayload,
-            seatsAvailable: parsedCapacity,
+            seatsAvailable: capacity,
           });
       onSaved(res.event, isEditing ? 'edit' : 'create');
     } catch (err) {
@@ -188,7 +228,7 @@ export function EventFormModal({
             >
               {categoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                  {formatCategoryLabel(cat)}
                 </option>
               ))}
               <option value={CUSTOM_CATEGORY_VALUE}>+ Add custom category...</option>

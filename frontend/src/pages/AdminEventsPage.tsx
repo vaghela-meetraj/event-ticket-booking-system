@@ -11,6 +11,7 @@ import {
   formatPrice,
   getAvailableCategories,
   getCategoryBadgeClass,
+  isPastEvent,
 } from '../utils/formatters';
 
 export function AdminEventsPage() {
@@ -173,7 +174,7 @@ export function AdminEventsPage() {
                     {evt.category}
                   </span>
                   <span className="font-mono text-xs text-slate-500">{evt.eventCode}</span>
-                  {new Date(evt.dateTime).getTime() <= Date.now() && (
+                  {isPastEvent(evt.dateTime) && (
                     <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                       Past
                     </span>

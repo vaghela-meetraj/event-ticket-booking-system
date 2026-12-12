@@ -1,6 +1,6 @@
 import { Calendar, MapPin, Ticket } from 'lucide-react';
 import type { EventDto } from '../types/api';
-import { formatDateTime, formatPrice, getCategoryBadgeClass } from '../utils/formatters';
+import { formatDateTime, formatPrice, getCategoryBadgeClass, isPastEvent } from '../utils/formatters';
 
 interface EventCardProps {
   event: EventDto;
@@ -8,7 +8,7 @@ interface EventCardProps {
 }
 
 export function EventCard({ event, onBookClick }: EventCardProps) {
-  const hasStarted = new Date(event.dateTime).getTime() <= Date.now();
+  const hasStarted = isPastEvent(event.dateTime);
   const isSoldOut = event.seatsAvailable <= 0;
   const isDisabled = hasStarted || isSoldOut;
 

@@ -9,14 +9,16 @@ test.describe('Auth & Routing E2E', () => {
     const uniqueTag = Date.now().toString().slice(-6);
     const userEmail = `alice.auth.${uniqueTag}@e2e.local`;
 
-    // Unauthenticated / renders public Landing Page with CTAs
+    // Opening sign-in keeps the landing page behind the dialog.
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login');
-    await expect(page.getByRole('link', { name: /^create account$/i })).toHaveAttribute(
-      'href',
-      '/register',
-    );
+    const bookLink = page.getByRole('link', { name: 'Book a ticket' });
+    await expect(bookLink).toBeVisible();
+    await bookLink.click();
+    await expect(page.getByRole('dialog', { name: 'Welcome back' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(bookLink).toBeFocused();
 
     // Register redirects to authenticated Upcoming Events dashboard
     await registerUser(page, {
@@ -24,6 +26,7 @@ test.describe('Auth & Routing E2E', () => {
       email: userEmail,
       password: 'StrongPass123!',
     });
+    await expect(page).toHaveURL(/\/events$/);
 
     // Standard USER cannot access /admin
     await page.goto('/admin');
@@ -31,8 +34,8 @@ test.describe('Auth & Routing E2E', () => {
     await expect(page.getByRole('link', { name: /admin panel/i })).not.toBeVisible();
 
     // Logout returns to Landing Page, then Sign In works
-    await page.getByRole('button', { name: /logout/i }).click();
-    await expect(page.getByRole('link', { name: /^sign in$/i })).toBeVisible();
+    await page.getByRole('button', { name: /log\s*out/i }).click();
+    await expect(bookLink).toBeVisible();
 
     await loginAs(page, userEmail, 'StrongPass123!');
     await expect(page.getByRole('heading', { name: /upcoming events/i })).toBeVisible();

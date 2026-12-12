@@ -28,7 +28,8 @@ describe('RegisterPage', () => {
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/" element={<div>Dashboard Page</div>} />
+          <Route path="/" element={<div>Public Home</div>} />
+          <Route path="/events" element={<div>Dashboard Page</div>} />
           <Route path="/login" element={<div>Login Page</div>} />
         </Routes>
       </MemoryRouter>,
@@ -81,7 +82,7 @@ describe('RegisterPage', () => {
     expect(registerMock).not.toHaveBeenCalled();
   });
 
-  it('submits trimmed name and email, shows loading state, and navigates to /', async () => {
+  it('submits trimmed name and email, shows loading state, and navigates to /events', async () => {
     const user = userEvent.setup();
     let resolveReg!: () => void;
     registerMock.mockImplementation(

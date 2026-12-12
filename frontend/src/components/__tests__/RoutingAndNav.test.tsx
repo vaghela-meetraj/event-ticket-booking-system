@@ -74,7 +74,8 @@ describe('ProtectedRoute, AdminRoute & Layout', () => {
     const { unmount } = render(
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
-          <Route path="/" element={<div>Events Home</div>} />
+          <Route path="/" element={<div>Public Home</div>} />
+          <Route path="/events" element={<div>Events Home</div>} />
           <Route
             path="/admin"
             element={
@@ -113,17 +114,17 @@ describe('ProtectedRoute, AdminRoute & Layout', () => {
     mockUseAuth.mockReturnValue({ user: regularUser, isLoading: false, logout: logoutFn });
 
     const { rerender } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/events']}>
         <Layout>
           <div>Page Content</div>
         </Layout>
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: /events/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /events/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Alice User')).toBeInTheDocument();
 
     mockUseAuth.mockReturnValue({ user: adminUser, isLoading: false, logout: logoutFn });
     rerender(

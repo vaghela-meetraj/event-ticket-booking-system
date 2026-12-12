@@ -28,7 +28,8 @@ describe('LoginPage', () => {
       <MemoryRouter initialEntries={['/login']}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<div>Dashboard Page</div>} />
+          <Route path="/" element={<div>Public Home</div>} />
+          <Route path="/events" element={<div>Dashboard Page</div>} />
           <Route path="/register" element={<div>Register Page</div>} />
         </Routes>
       </MemoryRouter>,
@@ -42,7 +43,7 @@ describe('LoginPage', () => {
     const passwordInput = screen.getByLabelText(/^password$/i) as HTMLInputElement;
     expect(passwordInput.type).toBe('password');
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /create an account|register/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /create (an )?account|register/i })).toHaveAttribute(
       'href',
       '/register',
     );
@@ -63,7 +64,7 @@ describe('LoginPage', () => {
     expect(loginMock).not.toHaveBeenCalled();
   });
 
-  it('submits trimmed email, shows loading state, and navigates to / on success', async () => {
+  it('submits trimmed email, shows loading state, and navigates to /events on success', async () => {
     const user = userEvent.setup();
     let resolveLogin!: () => void;
     loginMock.mockImplementation(

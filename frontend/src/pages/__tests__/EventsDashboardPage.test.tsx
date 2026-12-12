@@ -234,6 +234,22 @@ describe('EventsDashboardPage', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('closes the booking dialog on Escape and returns focus to the event action', async () => {
+    const user = userEvent.setup();
+    vi.mocked(eventsApi.listUpcoming).mockResolvedValue({ events: [makeEvent()] });
+    renderDashboard();
+
+    const bookButton = await screen.findByRole('button', { name: 'Book Tickets' });
+    await user.click(bookButton);
+    expect(screen.getByRole('dialog', { name: 'Book Tickets' })).toBeVisible();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(bookButton).toHaveFocus();
+    expect(bookingsApi.bookTickets).not.toHaveBeenCalled();
+  });
+
   it('populates custom event categories from loaded events in search filter dropdown', async () => {
     vi.mocked(eventsApi.listUpcoming).mockResolvedValue({
       events: [makeEvent({ id: 'e-custom', name: 'Pottery Workshop', category: 'workshop' })],

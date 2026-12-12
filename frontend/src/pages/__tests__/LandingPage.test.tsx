@@ -4,19 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { LandingPage } from '../LandingPage';
 
 describe('LandingPage', () => {
-  it('renders product overview, INR pricing highlight, and Sign In / Create Account CTAs', () => {
+  it('renders the approved Evento hero and Book a ticket link', () => {
     render(
       <MemoryRouter>
         <LandingPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: /^create account$/i })).toHaveAttribute(
-      'href',
-      '/register',
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      /the good stuff\s*happens live/i,
     );
-    expect(screen.getByText(/instant booking/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Book a ticket' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('img')).toBeVisible();
   });
 });

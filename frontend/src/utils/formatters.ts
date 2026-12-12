@@ -1,3 +1,5 @@
+export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+
 export function formatPrice(amount: number): string {
   if (amount === 0) {
     return 'Free';

@@ -1,6 +1,7 @@
 import { RotateCcw, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { EventSearchFilters } from '../api/events.api';
+import { EVENT_CATEGORIES } from '../utils/formatters';
 
 interface EventSearchBarProps {
   onSearch: (filters: EventSearchFilters) => void;
@@ -108,10 +109,11 @@ export function EventSearchBar({ onSearch, onReset, isSearching }: EventSearchBa
             className={INPUT_CLASS}
           >
             <option value="">All Categories</option>
-            <option value="concert">Concert</option>
-            <option value="conference">Conference</option>
-            <option value="sports">Sports</option>
-            <option value="theatre">Theatre</option>
+            {EVENT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat.charAt(0).toUpperCase() + cat.slice(1)}
+              </option>
+            ))}
           </select>
         </div>
 
